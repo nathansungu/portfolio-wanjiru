@@ -2,6 +2,9 @@
 
 return [
 
+    /** Campaign emails released per minute (see SendCampaign). */
+    'campaign_per_minute' => (int) env('MAIL_CAMPAIGN_PER_MINUTE', 30),
+
     /*
     |--------------------------------------------------------------------------
     | Default Mailer
