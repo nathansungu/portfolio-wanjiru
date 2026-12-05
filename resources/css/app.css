@@ -13,9 +13,18 @@
         'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
     --font-serif: 'Newsreader', ui-serif, Georgia, serif;
 
+    /* Fluid type scale: one set of sizes for every page, phone to desktop. */
+    --text-2xl: clamp(1.35rem, 1.2rem + 0.6vw, 1.5rem);
+    --text-3xl: clamp(1.6rem, 1.35rem + 1vw, 1.875rem);
+    --text-4xl: clamp(1.9rem, 1.5rem + 1.7vw, 2.25rem);
+    --text-5xl: clamp(2.25rem, 1.6rem + 2.7vw, 3rem);
+    --text-6xl: clamp(2.5rem, 1.5rem + 4.2vw, 3.75rem);
+
     --color-brand: var(--brand);
     --color-brand-foreground: var(--brand-foreground);
     --color-brand-strong: var(--brand-strong);
+    --color-cta: var(--cta);
+    --color-cta-foreground: var(--cta-foreground);
     --color-header: var(--header);
     --color-header-foreground: var(--header-foreground);
 
@@ -68,84 +77,88 @@
 }
 
 :root {
-    --background: #f5f7f9;
-    --foreground: #1f2a37;
+    --background: #f4f2f9;
+    --foreground: #1f2540;
     --card: #ffffff;
-    --card-foreground: #1f2a37;
+    --card-foreground: #1f2540;
     --popover: #ffffff;
     --popover-foreground: #1f2a37;
-    --primary: #1f2a37;
+    --primary: #4a70c0;
     --primary-foreground: #ffffff;
-    --secondary: #e9edf1;
-    --secondary-foreground: #1f2a37;
-    --muted: #e9edf1;
-    --muted-foreground: #5b6675;
-    --accent: #e3f4ec;
-    --accent-foreground: #065f46;
+    --secondary: #e8e4f1;
+    --secondary-foreground: #1f2540;
+    --muted: #e8e4f1;
+    --muted-foreground: #5d6482;
+    --accent: #f8e4d9;
+    --accent-foreground: #8a4a2c;
     --destructive: #a63a2b;
     --destructive-foreground: #ffffff;
-    --border: #d9dee5;
+    --border: #d9d5e6;
     --input: #d9dee5;
-    --ring: #10b981;
-    --brand: #10b981;
-    --brand-foreground: #0f1a14;
-    --brand-strong: #047857;
-    --header: #1f2a37;
+    --ring: #4a70c0;
+    --brand: #4a70c0;
+    --cta: #e39a76;
+    --cta-foreground: #2a1710;
+    --brand-foreground: #ffffff;
+    --brand-strong: #37589f;
+    --header: #232c52;
     --header-foreground: #ffffff;
-    --chart-1: #10b981;
-    --chart-2: #047857;
+    --chart-1: #4a70c0;
+    --chart-2: #c98a6b;
     --chart-3: #374a5e;
     --chart-4: #334155;
     --chart-5: #b8862b;
     --radius: 0.5rem;
-    --sidebar: #1f2a37;
-    --sidebar-foreground: #d6deee;
-    --sidebar-primary: #10b981;
-    --sidebar-primary-foreground: #0f1a14;
-    --sidebar-accent: #2b3a4d;
+    --sidebar: #232c52;
+    --sidebar-foreground: #dfe3f3;
+    --sidebar-primary: #c98a6b;
+    --sidebar-primary-foreground: #1f1410;
+    --sidebar-accent: #32407a;
     --sidebar-accent-foreground: #ffffff;
-    --sidebar-border: #2b3a4d;
-    --sidebar-ring: #10b981;
+    --sidebar-border: #32407a;
+    --sidebar-ring: #c98a6b;
 }
 
 .dark {
-    --background: #0f1720;
-    --foreground: #e8edf3;
-    --card: #18222e;
-    --card-foreground: #e8edf3;
+    --background: #12162a;
+    --foreground: #ebeefa;
+    --card: #1b2038;
+    --card-foreground: #ebeefa;
     --popover: #18222e;
     --popover-foreground: #e8edf3;
-    --primary: #34d399;
-    --primary-foreground: #0f1720;
-    --secondary: #223040;
-    --secondary-foreground: #e8edf3;
-    --muted: #223040;
-    --muted-foreground: #9ba7b6;
-    --accent: #12332b;
-    --accent-foreground: #34d399;
+    --primary: #7f9fe0;
+    --primary-foreground: #10152b;
+    --secondary: #272d4a;
+    --secondary-foreground: #ebeefa;
+    --muted: #272d4a;
+    --muted-foreground: #a3a9c6;
+    --accent: #3a2a26;
+    --accent-foreground: #e8ad90;
     --destructive: #e58a7b;
     --destructive-foreground: #0f1720;
-    --border: #2a3645;
+    --border: #2f3656;
     --input: #2a3645;
-    --ring: #10b981;
-    --brand: #10b981;
-    --brand-foreground: #0f1a14;
-    --brand-strong: #34d399;
-    --header: #111a24;
+    --ring: #7f9fe0;
+    --brand: #6b8fd9;
+    --cta: #e8ad90;
+    --cta-foreground: #2a1710;
+    --brand-foreground: #10152b;
+    --brand-strong: #9db8ec;
+    --header: #0f1326;
     --header-foreground: #ffffff;
-    --chart-1: #34d399;
-    --chart-2: #10b981;
+    --chart-1: #7f9fe0;
+    --chart-2: #e8ad90;
     --chart-3: #9ba7b6;
     --chart-4: #64748b;
     --chart-5: #e0b04f;
-    --sidebar: #111a24;
-    --sidebar-foreground: #d6deee;
-    --sidebar-primary: #10b981;
-    --sidebar-primary-foreground: #0f1a14;
-    --sidebar-accent: #1c2937;
+    --sidebar: #0f1326;
+    --sidebar-foreground: #dfe3f3;
+    --sidebar-primary: #e8ad90;
+    --sidebar-primary-foreground: #1f1410;
+    --sidebar-accent: #232a4a;
     --sidebar-accent-foreground: #ffffff;
-    --sidebar-border: #2a3645;
-    --sidebar-ring: #10b981;
+    --sidebar-border: #2f3656;
+    --sidebar-ring: #e8ad90;
 }
 
 @layer base {
@@ -157,9 +170,128 @@
         @apply bg-background text-foreground;
     }
 
+    /* A clearly visible keyboard focus ring everywhere (WCAG 2.4.7 / 2.4.11). */
+    a:focus-visible,
+    summary:focus-visible,
+    [role='button']:focus-visible,
+    [tabindex]:not([tabindex='-1']):focus-visible {
+        outline: 2px solid var(--ring);
+        outline-offset: 2px;
+        border-radius: 4px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+            animation-duration: 0.01ms !important;
+            animation-iteration-count: 1 !important;
+            transition-duration: 0.01ms !important;
+            scroll-behavior: auto !important;
+        }
+    }
+
     h1,
     h2,
     h3 {
         @apply font-serif font-semibold;
+        letter-spacing: -0.01em;
+        text-wrap: balance;
+    }
+
+    p {
+        text-wrap: pretty;
+    }
+}
+
+/* Rich text shown on blog posts and inside the owner's editor. */
+@layer components {
+    .rich-text {
+        line-height: 1.75;
+    }
+
+    .rich-text > * + * {
+        margin-top: 1em;
+    }
+
+    .rich-text h2 {
+        font-size: 1.6rem;
+        line-height: 1.2;
+        margin-top: 1.6em;
+    }
+
+    .rich-text h3 {
+        font-size: 1.25rem;
+        line-height: 1.25;
+        margin-top: 1.4em;
+    }
+
+    .rich-text ul {
+        list-style: disc;
+        padding-left: 1.5rem;
+    }
+
+    .rich-text ol {
+        list-style: decimal;
+        padding-left: 1.5rem;
+    }
+
+    .rich-text li + li {
+        margin-top: 0.35em;
+    }
+
+    .rich-text blockquote {
+        border-left: 4px solid var(--brand);
+        padding-left: 1rem;
+        color: var(--muted-foreground);
+    }
+
+    .rich-text a {
+        color: var(--brand-strong);
+        text-decoration: underline;
+        text-underline-offset: 3px;
+    }
+
+    .rich-text hr {
+        border-color: var(--border);
+    }
+}
+
+@layer components {
+    /* One hover treatment for every clickable card. */
+    .card-interactive {
+        transition:
+            transform 200ms ease,
+            box-shadow 200ms ease,
+            border-color 200ms ease;
+    }
+
+    .card-interactive:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 24px -12px
+            color-mix(in oklab, var(--foreground) 35%, transparent);
+    }
+}
+
+/* Sections fade up as they scroll into view. Scroll-driven, so no JavaScript and
+   nothing stays hidden in browsers without support or with reduced motion. */
+@supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+        .reveal {
+            animation: reveal-up linear both;
+            animation-timeline: view();
+            animation-range: entry 0% entry 35%;
+        }
+    }
+}
+
+@keyframes reveal-up {
+    from {
+        opacity: 0;
+        transform: translateY(24px);
+    }
+    to {
+        opacity: 1;
+        transform: none;
     }
 }

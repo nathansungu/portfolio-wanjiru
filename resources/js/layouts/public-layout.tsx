@@ -1,49 +1,138 @@
+import { SkipLink } from '@/components/skip-link';
 import { Link, usePage } from '@inertiajs/react';
-import { MessageCircle, Menu, ShoppingBag, User, X } from 'lucide-react';
+import { MessageCircle, Menu, ShoppingCart, User } from 'lucide-react';
 import { useState } from 'react';
+import SignedInLayout from '@/layouts/signed-in-layout';
 import { Button } from '@/components/ui/button';
+import {
+    Sheet,
+    SheetContent,
+    SheetDescription,
+    SheetTitle,
+    SheetTrigger,
+} from '@/components/ui/sheet';
 import { useFlashToast } from '@/hooks/use-flash-toast';
-import { publicNav, site } from '@/lib/site';
+import { useContact } from '@/lib/contact';
+import { publicNav } from '@/lib/site';
+import { NewsletterForm } from '@/components/site/newsletter-form';
 import { cn } from '@/lib/utils';
-import { dashboard, login } from '@/routes';
+import { book, dashboard, login } from '@/routes';
+import { index as cartIndex } from '@/routes/portal/cart';
+import { index as shopIndex } from '@/routes/shop';
 
-export default function PublicLayout({
-    children,
-}: {
-    children: React.ReactNode;
-}) {
+function GuestLayout({ children }: { children: React.ReactNode }) {
+    const site = useContact();
     useFlashToast();
 
-    const { auth } = usePage().props;
+    const { auth, cartCount } = usePage().props;
     const { url } = usePage();
     const [open, setOpen] = useState(false);
     const path = url.split('?')[0];
 
     return (
         <div className="flex min-h-screen flex-col pb-16 md:pb-0">
+            <SkipLink />
             <header className="sticky top-0 z-30 bg-header text-header-foreground">
-                <div className="mx-auto flex min-h-15 w-full max-w-270 items-center gap-4 px-5">
+                <div className="mx-auto flex min-h-15 w-full max-w-270 items-center gap-2 px-3 md:gap-4 md:px-5">
+                    <Sheet open={open} onOpenChange={setOpen}>
+                        <SheetTrigger asChild>
+                            <Button
+                                variant="ghost"
+                                size="sm"
+                                className="gap-2 text-white hover:bg-white/10 hover:text-white md:hidden"
+                                aria-label="Open menu"
+                            >
+                                <Menu className="size-5" />
+                                Menu
+                            </Button>
+                        </SheetTrigger>
+                        <SheetContent
+                            side="left"
+                            className="w-72 max-w-[85vw] overflow-y-auto p-0"
+                        >
+                            <SheetTitle className="sr-only">
+                                Site menu
+                            </SheetTitle>
+                            <SheetDescription className="sr-only">
+                                Pages on this site
+                            </SheetDescription>
+                            <nav
+                                aria-label="Main"
+                                className="flex h-full flex-col p-3"
+                            >
+                                <p className="mb-2 border-b px-3 pb-3 font-serif text-base font-semibold">
+                                    {site.name}
+                                </p>
+                                {publicNav.map((item) => (
+                                    <Link
+                                        key={item.href}
+                                        href={item.href}
+                                        onClick={() => setOpen(false)}
+                                        aria-current={
+                                            path === item.href
+                                                ? 'page'
+                                                : undefined
+                                        }
+                                        className={cn(
+                                            'rounded-md px-3 py-2.5 text-sm transition-colors hover:bg-muted',
+                                            path === item.href &&
+                                                'bg-primary text-primary-foreground hover:bg-primary',
+                                        )}
+                                    >
+                                        {item.title}
+                                    </Link>
+                                ))}
+                                <Link
+                                    href={shopIndex()}
+                                    onClick={() => setOpen(false)}
+                                    className="rounded-md px-3 py-2.5 text-sm transition-colors hover:bg-muted"
+                                >
+                                    Shop
+                                </Link>
+                                <div className="mt-4 grid gap-2 border-t px-3 pt-4">
+                                    <Button asChild variant="brand">
+                                        <Link
+                                            href={book()}
+                                            onClick={() => setOpen(false)}
+                                        >
+                                            Book a consultation
+                                        </Link>
+                                    </Button>
+                                    <Button asChild variant="outline">
+                                        <Link
+                                            href={
+                                                auth.user
+                                                    ? dashboard()
+                                                    : login()
+                                            }
+                                            onClick={() => setOpen(false)}
+                                        >
+                                            {auth.user
+                                                ? 'My account'
+                                                : 'Log in'}
+                                        </Link>
+                                    </Button>
+                                </div>
+                            </nav>
+                        </SheetContent>
+                    </Sheet>
+
                     <Link
                         href="/"
-                        className="mr-auto font-serif text-lg font-semibold"
+                        className="mr-auto truncate font-serif text-lg font-semibold"
                     >
-                        {site.name}
+                        <span className="md:hidden">{site.shortName}</span>
+                        <span className="hidden md:inline">{site.name}</span>
                     </Link>
 
-                    <nav
-                        aria-label="Main"
-                        className={cn(
-                            'gap-4 md:flex',
-                            open
-                                ? 'absolute inset-x-0 top-full flex flex-col bg-header px-5 pb-4'
-                                : 'hidden',
-                        )}
-                    >
+                    <nav aria-label="Main" className="hidden gap-4 md:flex">
                         {publicNav.map((item) => (
                             <Link
                                 key={item.href}
                                 href={item.href}
-                                onClick={() => setOpen(false)}
+                                aria-current={
+                                    path === item.href ? 'page' : undefined
+                                }
                                 className={cn(
                                     'border-b-2 border-transparent py-2 text-sm text-white/80 hover:text-white',
                                     path === item.href &&
@@ -61,17 +150,39 @@ export default function PublicLayout({
                         size="sm"
                         className="hidden md:inline-flex"
                     >
-                        <Link href="/book">Book a call</Link>
+                        <Link href={book()}>Book a call</Link>
                     </Button>
 
                     <Button
                         asChild
                         variant="ghost"
                         size="sm"
-                        className="text-white hover:bg-white/10 hover:text-white"
+                        className="text-white hover:bg-white/10 hover:text-white md:hidden"
                     >
-                        <Link href="/shop" aria-label="Shop">
-                            <ShoppingBag />
+                        <Link
+                            href={auth.user ? cartIndex() : shopIndex()}
+                            aria-label={
+                                auth.user ? `Cart, ${cartCount} items` : 'Shop'
+                            }
+                            className="relative"
+                        >
+                            <ShoppingCart />
+                            {cartCount > 0 && (
+                                <span className="absolute -top-1 -right-1 grid size-4 place-items-center rounded-full bg-brand text-[10px] font-bold text-white">
+                                    {cartCount}
+                                </span>
+                            )}
+                        </Link>
+                    </Button>
+
+                    <Button
+                        asChild
+                        variant="ghost"
+                        size="sm"
+                        className="hidden text-white hover:bg-white/10 hover:text-white md:inline-flex"
+                    >
+                        <Link href={shopIndex()}>
+                            Shop{cartCount > 0 && ` (${cartCount})`}
                         </Link>
                     </Button>
 
@@ -91,21 +202,12 @@ export default function PublicLayout({
                             </span>
                         </Link>
                     </Button>
-
-                    <Button
-                        variant="ghost"
-                        size="sm"
-                        className="text-white hover:bg-white/10 hover:text-white md:hidden"
-                        aria-label="Menu"
-                        aria-expanded={open}
-                        onClick={() => setOpen((v) => !v)}
-                    >
-                        {open ? <X /> : <Menu />}
-                    </Button>
                 </div>
             </header>
 
-            <main className="flex-1">{children}</main>
+            <main id="main" tabIndex={-1} className="flex-1 outline-none">
+                {children}
+            </main>
 
             <footer className="mt-10 bg-header py-9 text-sm text-white/80">
                 <div className="mx-auto grid w-full max-w-270 gap-8 px-5 sm:grid-cols-2 lg:grid-cols-3">
@@ -157,6 +259,9 @@ export default function PublicLayout({
                         </ul>
                     </div>
                 </div>
+                <div className="mx-auto mt-6 w-full max-w-270 px-5">
+                    <NewsletterForm />
+                </div>
                 <div className="mx-auto mt-6 flex w-full max-w-270 flex-wrap justify-between gap-2 border-t border-white/10 px-5 pt-4 text-xs">
                     <span>
                         © {new Date().getFullYear()} {site.name}. All rights
@@ -172,7 +277,8 @@ export default function PublicLayout({
                 href={site.whatsapp}
                 target="_blank"
                 rel="noopener noreferrer"
-                aria-label="Chat on WhatsApp"
+                aria-label={`Chat on WhatsApp. ${site.replyHint}`}
+                title={site.replyHint}
                 className="fixed right-4 bottom-20 z-20 grid size-13 place-items-center rounded-full bg-[#25D366] text-white shadow-lg md:bottom-5"
             >
                 <MessageCircle />
@@ -180,9 +286,24 @@ export default function PublicLayout({
 
             <div className="fixed inset-x-0 bottom-0 z-20 border-t bg-card p-2.5 md:hidden">
                 <Button asChild variant="brand" size="lg" className="w-full">
-                    <Link href="/book">Book a call</Link>
+                    <Link href={book()}>Book a consultation</Link>
                 </Button>
             </div>
         </div>
+    );
+}
+
+/** Visitors get the public header and footer; signed-in users get their account shell. */
+export default function PublicLayout({
+    children,
+}: {
+    children: React.ReactNode;
+}) {
+    const { auth } = usePage().props;
+
+    return auth.user ? (
+        <SignedInLayout>{children}</SignedInLayout>
+    ) : (
+        <GuestLayout>{children}</GuestLayout>
     );
 }
