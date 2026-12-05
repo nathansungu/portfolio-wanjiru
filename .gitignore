@@ -41,5 +41,11 @@ yarn-error.log
 /AGENTS.md
 /CLAUDE.md
 /boost.json
+# AI assistant files, at any depth
+CLAUDE.md
+CLAUDE.local.md
+MEMORY.md
+memory.md
+.claude/
 /opencode.json
 /opencode.jsonc
