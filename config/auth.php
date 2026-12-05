@@ -5,6 +5,11 @@ use App\Models\User;
 return [
 
     /*
+    | Require an emailed one-time code at login for every user (see RequireEmailTwoFactor).
+    */
+    'email_two_factor' => (bool) env('TWO_FACTOR_EMAIL', true),
+
+    /*
     |--------------------------------------------------------------------------
     | Authentication Defaults
     |--------------------------------------------------------------------------

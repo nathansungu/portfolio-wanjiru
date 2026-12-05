@@ -68,6 +68,7 @@ export default function TwoFactorChallenge() {
                                         name="recovery_code"
                                         type="text"
                                         placeholder="Enter recovery code"
+                                        aria-label="Recovery code"
                                         autoFocus={showRecoveryInput}
                                         required
                                     />

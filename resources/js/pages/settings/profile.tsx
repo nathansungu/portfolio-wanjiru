@@ -7,7 +7,6 @@ import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { edit } from '@/routes/profile';
 import type { Auth } from '@/types';
 import { send } from '@/routes/verification';
 
@@ -34,7 +33,7 @@ export default function Profile({
                 <Heading
                     variant="small"
                     title="Profile"
-                    description="Update your name and email address"
+                    description="Update your name, email address and mobile number"
                 />
 
                 <Form
@@ -85,6 +84,40 @@ export default function Profile({
                                 />
                             </div>
 
+                            <div className="grid gap-2">
+                                <Label htmlFor="phone">
+                                    Mobile number (optional)
+                                </Label>
+
+                                <Input
+                                    id="phone"
+                                    type="tel"
+                                    className="mt-1 block w-full"
+                                    defaultValue={
+                                        auth.user.phone
+                                            ? `0${auth.user.phone.slice(3)}`
+                                            : ''
+                                    }
+                                    name="phone"
+                                    autoComplete="tel"
+                                    placeholder="0712 345 678"
+                                    aria-describedby="phone-help"
+                                />
+                                <p
+                                    id="phone-help"
+                                    className="text-sm text-muted-foreground"
+                                >
+                                    {auth.user.role === 'owner'
+                                        ? 'Shown on the website as your phone and WhatsApp number.'
+                                        : 'Used to prefill M-Pesa payments.'}
+                                </p>
+
+                                <InputError
+                                    className="mt-2"
+                                    message={errors.phone}
+                                />
+                            </div>
+
                             {mustVerifyEmail &&
                                 auth.user.email_verified_at === null && (
                                     <div>
@@ -127,12 +160,3 @@ export default function Profile({
         </>
     );
 }
-
-Profile.layout = {
-    breadcrumbs: [
-        {
-            title: 'Profile settings',
-            href: edit(),
-        },
-    ],
-};

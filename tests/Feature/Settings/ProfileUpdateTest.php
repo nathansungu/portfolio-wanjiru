@@ -105,7 +105,9 @@ test('user can delete their account', function () {
         ->assertRedirect(route('home'));
 
     $this->assertGuest();
-    expect($user->fresh())->toBeNull();
+    // Soft-deleted and scrubbed: the row stays for order history but identifies nobody.
+    $this->assertSoftDeleted($user);
+    expect($user->fresh())->name->toBe('Deleted user')->email->toEndWith('@deleted.invalid');
 });
 
 test('correct password must be provided to delete account', function () {
