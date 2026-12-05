@@ -2,6 +2,9 @@
 
 namespace App\Providers;
 
+use App\Services\Payments\DemoGateway;
+use App\Services\Payments\MpesaGateway;
+use App\Services\Payments\PaymentGateway;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
@@ -15,7 +18,14 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->bind(PaymentGateway::class, function () {
+            $driver = config('mpesa.driver');
+
+            // The demo gateway grants purchases for free: never allow it in production.
+            abort_if($driver === 'demo' && app()->isProduction(), 500, 'The demo payment driver is disabled in production.');
+
+            return $driver === 'demo' ? new DemoGateway : new MpesaGateway;
+        });
     }
 
     /**

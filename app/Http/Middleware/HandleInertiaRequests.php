@@ -2,6 +2,10 @@
 
 namespace App\Http\Middleware;
 
+use App\DTOs\SeoData;
+use App\Services\CartService;
+use App\Services\LeadMagnet;
+use App\Services\PublicContact;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -38,10 +42,17 @@ class HandleInertiaRequests extends Middleware
         return [
             ...parent::share($request),
             'name' => config('app.name'),
+            // Owner's phone as the public phone/WhatsApp (null until set: the UI falls back to lib/site.ts).
+            'contact' => fn () => app(PublicContact::class)->get(),
+            // Title of the free download for subscribers, or null (hidden).
+            'leadMagnet' => fn () => app(LeadMagnet::class)->title(),
+            // Pages override this with their own `seo` prop.
+            'seo' => fn () => SeoData::fallback()->toArray(),
             'auth' => [
-                'user' => $request->user()?->only(['id', 'name', 'email', 'email_verified_at', 'role', 'created_at', 'updated_at']),
+                'user' => $request->user()?->only(['id', 'name', 'email', 'phone', 'email_verified_at', 'role', 'created_at', 'updated_at']),
             ],
-            'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
+            // Lazy: only evaluated when a page reads it.
+            'cartCount' => fn () => app(CartService::class)->count($request->user()),
         ];
     }
 }
