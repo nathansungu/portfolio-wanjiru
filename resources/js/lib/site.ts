@@ -12,17 +12,21 @@ export const site = {
     phoneHref: 'tel:+254700000000',
     email: 'hello@wkamau.example',
     whatsapp: 'https://wa.me/254700000000',
+    kraPin: 'KRA PIN P000000000X (sample)',
+    replyTime: 'Messages are answered within one working day.',
 } as const;
 
 export type PublicNavItem = { title: string; href: string };
 
-/** Paths are plain strings until each page's route exists (step 2 onwards). */
+/**
+ * Only pages that exist are listed. Services, Shop and Insights are appended
+ * as their steps are built.
+ */
 export const publicNav: PublicNavItem[] = [
     { title: 'Home', href: '/' },
     { title: 'About', href: '/about' },
     { title: 'Expertise', href: '/expertise' },
     { title: 'Services', href: '/services' },
-    { title: 'Shop', href: '/shop' },
     { title: 'Insights', href: '/blog' },
     { title: 'Contact', href: '/contact' },
 ];
