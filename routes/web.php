@@ -149,3 +149,7 @@ Route::middleware(['auth', 'verified', 'two-factor', 'owner'])->prefix('admin')-
 });
 
 require __DIR__.'/settings.php';
+
+// Unknown URLs run through the web middleware (session, signed-in user, shared props)
+// so the themed 404 page shows the right header. Must stay the last route.
+Route::fallback(fn () => abort(404));
