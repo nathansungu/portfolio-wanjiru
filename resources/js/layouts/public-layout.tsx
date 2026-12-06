@@ -210,10 +210,11 @@ function GuestLayout({ children }: { children: React.ReactNode }) {
                 {children}
             </main>
 
-            <footer className="mt-10 bg-header py-9 text-sm text-white/80">
-                <div className="mx-auto grid w-full max-w-270 gap-8 px-5 sm:grid-cols-2 lg:grid-cols-3">
+            {/* One row on desktop: details, links, contact and the newsletter side by side. */}
+            <footer className="mt-10 bg-header py-6 text-sm text-white/80">
+                <div className="mx-auto grid w-full max-w-270 gap-x-8 gap-y-5 px-5 sm:grid-cols-2 lg:grid-cols-[1fr_auto_auto_1.4fr]">
                     <div>
-                        <h3 className="mb-2 text-base text-white">
+                        <h3 className="mb-1.5 text-base text-white">
                             {site.name}
                         </h3>
                         <p>{site.icpak}</p>
@@ -221,8 +222,8 @@ function GuestLayout({ children }: { children: React.ReactNode }) {
                         <p>{site.hours}</p>
                     </div>
                     <div>
-                        <h3 className="mb-2 text-base text-white">Explore</h3>
-                        <ul className="space-y-1.5">
+                        <h3 className="mb-1.5 text-base text-white">Explore</h3>
+                        <ul className="grid grid-cols-2 gap-x-6 gap-y-1">
                             {publicNav.map((item) => (
                                 <li key={item.href}>
                                     <Link
@@ -236,10 +237,10 @@ function GuestLayout({ children }: { children: React.ReactNode }) {
                         </ul>
                     </div>
                     <div>
-                        <h3 className="mb-2 text-base text-white">
+                        <h3 className="mb-1.5 text-base text-white">
                             Get in touch
                         </h3>
-                        <ul className="space-y-1.5">
+                        <ul className="space-y-1">
                             <li>
                                 <a href={site.phoneHref}>{site.phone}</a>
                             </li>
@@ -259,18 +260,32 @@ function GuestLayout({ children }: { children: React.ReactNode }) {
                             </li>
                         </ul>
                     </div>
+                    <div>
+                        <h3 className="mb-1.5 text-base text-white">
+                            Newsletter
+                        </h3>
+                        <NewsletterForm />
+                    </div>
                 </div>
-                <div className="mx-auto mt-6 w-full max-w-270 px-5">
-                    <NewsletterForm />
-                </div>
-                <div className="mx-auto mt-6 flex w-full max-w-270 flex-wrap justify-between gap-2 border-t border-white/10 px-5 pt-4 text-xs">
+                <div className="mx-auto mt-5 flex w-full max-w-270 flex-wrap justify-between gap-2 border-t border-white/10 px-5 pt-3 text-xs">
                     <span>
                         © {new Date().getFullYear()} {site.name}. All rights
                         reserved.
                     </span>
-                    <Link href="/privacy" className="hover:underline">
-                        Privacy and terms
-                    </Link>
+                    <span className="flex flex-wrap gap-x-4 gap-y-1">
+                        <Link href="/privacy" className="hover:underline">
+                            Privacy and terms
+                        </Link>
+                        <span>
+                            Powered by{' '}
+                            <a
+                                href="mailto:dev@bucenta.co.ke"
+                                className="hover:text-white hover:underline"
+                            >
+                                dev@bucenta.co.ke
+                            </a>
+                        </span>
+                    </span>
                 </div>
             </footer>
 
