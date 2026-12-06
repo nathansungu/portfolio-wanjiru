@@ -69,3 +69,12 @@ test('site settings are cached and refreshed on write', function () {
     $settings->set('about.lead', 'Two');
     expect($settings->get('about.lead'))->toBe('Two')->and($settings->get('missing', 'fallback'))->toBe('fallback');
 });
+
+test('signed-in users are sent from the home page to their dashboard unless previewing as a visitor', function () {
+    $owner = User::factory()->owner()->create();
+
+    $this->actingAs($owner)->get(route('home'))->assertRedirect(route('dashboard'));
+    $this->actingAs($owner)->get(route('home', ['preview' => 'public']))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->component('public/home'));
+});

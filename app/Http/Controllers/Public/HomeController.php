@@ -36,7 +36,8 @@ class HomeController extends Controller
     public function __invoke(Request $request, AvailabilityService $availability): Response|RedirectResponse
     {
         // Signed-in users go straight to their own area: the landing page is for visitors.
-        if ($request->user()) {
+        // "View site" (?preview=public) is the exception, so the owner can see what visitors see.
+        if ($request->user() && $request->query('preview') !== 'public') {
             return redirect()->route('dashboard');
         }
 

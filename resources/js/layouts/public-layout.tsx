@@ -1,6 +1,6 @@
 import { SkipLink } from '@/components/skip-link';
 import { Link, usePage } from '@inertiajs/react';
-import { MessageCircle, Menu, ShoppingCart, User } from 'lucide-react';
+import { Eye, MessageCircle, Menu, ShoppingCart, User } from 'lucide-react';
 import { useState } from 'react';
 import SignedInLayout from '@/layouts/signed-in-layout';
 import { Button } from '@/components/ui/button';
@@ -16,6 +16,7 @@ import { useContact } from '@/lib/contact';
 import { publicNav } from '@/lib/site';
 import { NewsletterForm } from '@/components/site/newsletter-form';
 import { cn } from '@/lib/utils';
+import { useVisitorPreview } from '@/lib/visitor-preview';
 import { book, dashboard, login } from '@/routes';
 import { index as cartIndex } from '@/routes/portal/cart';
 import { index as shopIndex } from '@/routes/shop';
@@ -293,17 +294,43 @@ function GuestLayout({ children }: { children: React.ReactNode }) {
     );
 }
 
-/** Visitors get the public header and footer; signed-in users get their account shell. */
+/** Shown above the public header while a signed-in user previews the site as a visitor. */
+function PreviewBanner({ onExit }: { onExit: () => void }) {
+    return (
+        <div className="flex items-center justify-center gap-3 bg-brand px-3 py-1.5 text-sm text-white">
+            <Eye className="size-4 shrink-0" />
+            <span>You are seeing the site as visitors do.</span>
+            <button
+                type="button"
+                onClick={onExit}
+                className="font-semibold underline underline-offset-2"
+            >
+                Exit preview
+            </button>
+        </div>
+    );
+}
+
+/**
+ * Visitors get the public header and footer; signed-in users get their account
+ * shell, unless they opened "View site" (visitor preview) in this tab.
+ */
 export default function PublicLayout({
     children,
 }: {
     children: React.ReactNode;
 }) {
     const { auth } = usePage().props;
+    const preview = useVisitorPreview();
 
-    return auth.user ? (
-        <SignedInLayout>{children}</SignedInLayout>
-    ) : (
-        <GuestLayout>{children}</GuestLayout>
+    if (auth.user && !preview.active) {
+        return <SignedInLayout>{children}</SignedInLayout>;
+    }
+
+    return (
+        <>
+            {auth.user && <PreviewBanner onExit={preview.exit} />}
+            <GuestLayout>{children}</GuestLayout>
+        </>
     );
 }
