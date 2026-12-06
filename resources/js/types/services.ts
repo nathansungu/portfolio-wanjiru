@@ -25,9 +25,19 @@ export type ServiceRequest = {
     status: RequestStatus;
     statusLabel: string;
     date: string;
+    /** The owner opened it on the client's behalf. */
+    addedByOwner: boolean;
 };
 
 export type RequestStatusOption = {
     value: RequestStatus;
     label: string;
+};
+
+/** A service in the owner's "new request" picker (ServiceOptionData). */
+export type ServiceOption = {
+    id: number;
+    name: string;
+    priceKes: number;
+    published: boolean;
 };

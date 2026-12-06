@@ -24,6 +24,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property CarbonInterface $starts_at
  * @property string|null $notes
  * @property AppointmentStatus $status
+ * @property int|null $recorded_by
  * @property CarbonInterface|null $active_slot
  * @property bool $wants_reminders
  * @property CarbonInterface|null $reminder_24h_sent_at
@@ -32,7 +33,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 #[Fillable([
     'user_id', 'name', 'email', 'phone', 'type', 'duration_minutes', 'mode', 'starts_at',
-    'notes', 'status', 'active_slot', 'wants_reminders', 'cancelled_at',
+    'notes', 'status', 'active_slot', 'wants_reminders', 'cancelled_at', 'recorded_by',
 ])]
 class Appointment extends Model
 {
@@ -57,6 +58,12 @@ class Appointment extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /** True when the owner booked this on the client's behalf. */
+    public function wasRecordedByOwner(): bool
+    {
+        return $this->recorded_by !== null;
     }
 
     /** @param  Builder<self>  $query */

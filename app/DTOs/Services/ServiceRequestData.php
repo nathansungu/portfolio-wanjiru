@@ -16,6 +16,7 @@ final readonly class ServiceRequestData
         public string $status,
         public string $statusLabel,
         public string $date,
+        public bool $addedByOwner,
     ) {}
 
     public static function fromModel(ServiceRequest $r): self
@@ -30,6 +31,7 @@ final readonly class ServiceRequestData
             $r->status->value,
             $r->status->label(),
             $r->created_at->format('j M Y'),
+            $r->wasRecordedByOwner(),
         );
     }
 

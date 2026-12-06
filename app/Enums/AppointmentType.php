@@ -23,4 +23,14 @@ enum AppointmentType: string
     {
         return $this === self::IntroCall ? 30 : 60;
     }
+
+    /** @return list<array{value: string, label: string, duration: int}> */
+    public static function options(): array
+    {
+        return array_map(fn (self $t) => [
+            'value' => $t->value,
+            'label' => $t->label(),
+            'duration' => $t->durationMinutes(),
+        ], self::cases());
+    }
 }

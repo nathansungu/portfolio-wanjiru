@@ -4,6 +4,7 @@ namespace App\Http\Requests\Admin;
 
 use App\DTOs\Shop\ManualOrderData;
 use App\Enums\PaymentMethod;
+use App\Enums\UserRole;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -21,8 +22,8 @@ class StoreManualOrderRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'email', 'max:255'],
+            // Always an existing client: new ones are added first ("Add new user").
+            'user_id' => ['required', 'integer', Rule::exists('users', 'id')->where('role', UserRole::Client->value)->whereNull('deleted_at')],
             'book_ids' => ['required', 'array', 'min:1'],
             'book_ids.*' => ['integer', 'distinct', Rule::exists('books', 'id')->where('is_published', true)->whereNull('deleted_at')],
             'payment' => ['required', Rule::in(['paid', 'prompt'])],
@@ -37,6 +38,8 @@ class StoreManualOrderRequest extends FormRequest
     public function messages(): array
     {
         return [
+            'user_id.required' => 'Choose a client.',
+            'user_id.exists' => 'Choose a client from the list.',
             'book_ids.required' => 'Choose at least one book.',
             'book_ids.*.exists' => 'One of the books is no longer available.',
             'phone.required_if' => 'Enter the M-Pesa phone number to send the prompt to.',
@@ -58,8 +61,7 @@ class StoreManualOrderRequest extends FormRequest
         $paid = $d['payment'] === 'paid';
 
         return new ManualOrderData(
-            name: $d['name'],
-            email: $d['email'],
+            userId: (int) $d['user_id'],
             phone: $d['phone'] ?? null,
             bookIds: array_values(array_map('intval', $d['book_ids'])),
             alreadyPaid: $paid,

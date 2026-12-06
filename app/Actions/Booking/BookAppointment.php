@@ -22,20 +22,28 @@ class BookAppointment
     ) {}
 
     /**
-     * @param  User|null  $authenticated  the logged-in user, if any
+     * The one way an appointment is booked: by a visitor, a signed-in client,
+     * or the owner on a client's behalf (BookForClient).
+     *
+     * @param  User|null  $authenticated  the logged-in client booking for themselves, if any
+     * @param  User|null  $recordedBy  the owner, when she books for the client (wider time rules)
      *
      * @throws ValidationException when the slot is no longer bookable
      */
-    public function handle(BookAppointmentData $data, ?User $authenticated = null): BookingResult
+    public function handle(BookAppointmentData $data, ?User $authenticated = null, ?User $recordedBy = null): BookingResult
     {
         $taken = ValidationException::withMessages(['time' => 'That time is no longer available. Please choose another.']);
 
-        if (! $this->availability->isAvailable($data->startsAt)) {
+        $open = $recordedBy
+            ? $this->availability->isOpenForOwner($data->startsAt)
+            : $this->availability->isAvailable($data->startsAt);
+
+        if (! $open) {
             throw $taken;
         }
 
         try {
-            [$appointment, $accountCreated] = DB::transaction(function () use ($data, $authenticated) {
+            [$appointment, $accountCreated] = DB::transaction(function () use ($data, $authenticated, $recordedBy) {
                 $client = $authenticated
                     ? null
                     : $this->findOrCreateClient->handle($data->name, $data->email);
@@ -56,6 +64,7 @@ class BookAppointment
                     // The unique index on this column is the last line of defence against double-booking.
                     'active_slot' => $data->startsAt,
                     'wants_reminders' => $data->wantsReminders,
+                    'recorded_by' => $recordedBy?->id,
                 ]);
 
                 return [$appointment, $client?->created ?? false];

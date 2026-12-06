@@ -2,10 +2,8 @@
 
 namespace App\Actions\Shop;
 
-use App\Actions\Clients\FindOrCreateClient;
 use App\DTOs\Shop\ManualOrderData;
 use App\Enums\OrderStatus;
-use App\Events\ManualOrderCreated;
 use App\Models\Book;
 use App\Models\Order;
 use App\Models\User;
@@ -15,13 +13,13 @@ use Illuminate\Validation\ValidationException;
 class CreateManualOrder
 {
     public function __construct(
-        private FindOrCreateClient $findOrCreateClient,
         private MarkOrderPaid $markPaid,
         private StartOrderPayment $startPayment,
     ) {}
 
     /**
-     * The owner sells books to someone directly, at catalogue price. Either the
+     * The owner sells books to an existing client directly, at catalogue price
+     * (new clients are added first with CreateClient). Either the
      * payment was already received offline (the order is Paid straight away) or
      * an M-Pesa prompt is sent to the client's phone (Pending, like checkout).
      *
@@ -29,11 +27,11 @@ class CreateManualOrder
      */
     public function handle(ManualOrderData $data, User $owner): Order
     {
-        [$order, $accountCreated] = DB::transaction(function () use ($data, $owner) {
-            $client = $this->findOrCreateClient->handle($data->name, $data->email);
+        $order = DB::transaction(function () use ($data, $owner) {
+            $client = User::findOrFail($data->userId);
 
-            if ($client->user->isOwner()) {
-                throw ValidationException::withMessages(['email' => 'Orders are for clients, not the owner account.']);
+            if (! $client->isClient()) {
+                throw ValidationException::withMessages(['user_id' => 'Orders are for clients, not the owner account.']);
             }
 
             $books = Book::published()->whereKey($data->bookIds)->orderBy('title')->get();
@@ -42,7 +40,7 @@ class CreateManualOrder
                 throw ValidationException::withMessages(['book_ids' => 'One of the books is no longer available.']);
             }
 
-            $owned = Book::ownedBy($client->user)->whereKey($data->bookIds)->pluck('title');
+            $owned = Book::ownedBy($client)->whereKey($data->bookIds)->pluck('title');
 
             if ($owned->isNotEmpty()) {
                 throw ValidationException::withMessages(['book_ids' => 'This client already owns: '.$owned->join(', ').'.']);
@@ -50,7 +48,7 @@ class CreateManualOrder
 
             $order = Order::create([
                 'reference' => Order::newReference(),
-                'user_id' => $client->user->id,
+                'user_id' => $client->id,
                 'total_kes' => (int) $books->sum('price_kes'),
                 'payment_method' => $data->method,
                 'phone' => $data->phone,
@@ -65,10 +63,8 @@ class CreateManualOrder
                 'price_kes' => $b->price_kes,
             ]));
 
-            return [$order, $client->created];
+            return $order;
         });
-
-        ManualOrderCreated::dispatch($order, $accountCreated);
 
         if ($data->alreadyPaid) {
             $this->markPaid->handle($order, reference: $data->reference);

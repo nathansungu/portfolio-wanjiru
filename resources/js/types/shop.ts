@@ -45,4 +45,10 @@ export type Option = { value: string; label: string };
 
 export type BookOption = { id: number; title: string; priceKes: number };
 
-export type ClientOption = { id: number; name: string; email: string };
+/** A client in the owner's client search (ClientOptionData). phone is 2547XXXXXXXX. */
+export type ClientOption = {
+    id: number;
+    name: string;
+    email: string;
+    phone: string | null;
+};

@@ -13,6 +13,11 @@ class NotifyOwnerOfAppointment implements ShouldQueue
 {
     public function handle(AppointmentBooked $event): void
     {
+        // The owner created it herself, so there is nothing to tell her.
+        if ($event->appointment->wasRecordedByOwner()) {
+            return;
+        }
+
         $ownerEmail = User::where('role', UserRole::Owner)->value('email');
 
         if ($ownerEmail) {

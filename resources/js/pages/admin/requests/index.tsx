@@ -1,5 +1,5 @@
-import { Head, router } from '@inertiajs/react';
-import { CircleCheck, CircleDot, Mail } from 'lucide-react';
+import { Head, Link, router } from '@inertiajs/react';
+import { CircleCheck, CircleDot, Mail, Plus } from 'lucide-react';
 import {
     DataTable,
     DataTableEmpty,
@@ -9,7 +9,8 @@ import {
 } from '@/components/admin/data-table';
 import { RequestStatusBadge } from '@/components/booking/request-status-badge';
 import { formatKes } from '@/lib/format';
-import { status } from '@/routes/admin/requests';
+import { Button } from '@/components/ui/button';
+import { create, status } from '@/routes/admin/requests';
 import type { RequestStatusOption, ServiceRequest } from '@/types/services';
 
 const COLUMNS = 5;
@@ -24,7 +25,15 @@ export default function AdminRequests({
     return (
         <>
             <Head title="Requests" />
-            <h1 className="mb-5 text-3xl">Service requests</h1>
+            <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+                <h1 className="text-3xl">Service requests</h1>
+                <Button asChild variant="brand">
+                    <Link href={create()}>
+                        <Plus />
+                        New request
+                    </Link>
+                </Button>
+            </div>
 
             <DataTable>
                 <DataTableHead>
@@ -43,7 +52,8 @@ export default function AdminRequests({
                     ))}
                     {requests.length === 0 && (
                         <DataTableEmpty colSpan={COLUMNS}>
-                            No requests yet. Requests from clients appear here.
+                            No requests yet. Requests from clients, and ones you
+                            open for them, appear here.
                         </DataTableEmpty>
                     )}
                 </tbody>
@@ -98,6 +108,11 @@ function RequestRow({
                 <div className="break-all text-muted-foreground">
                     {r.clientEmail}
                 </div>
+                {r.addedByOwner && (
+                    <div className="mt-0.5 text-xs text-muted-foreground">
+                        Added by you
+                    </div>
+                )}
             </td>
             <td>
                 {r.serviceName}

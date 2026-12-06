@@ -13,15 +13,14 @@ use App\DTOs\Shop\OrderData;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentMethod;
 use App\Enums\PaymentOutcome;
-use App\Enums\UserRole;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\ApproveOrderRequest;
 use App\Http\Requests\Admin\OwnerActionRequest;
 use App\Http\Requests\Admin\StoreManualOrderRequest;
 use App\Models\Book;
 use App\Models\Order;
-use App\Models\User;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -38,12 +37,14 @@ class OrderController extends Controller
         ]);
     }
 
-    public function create(): Response
+    public function create(Request $request): Response
     {
         return Inertia::render('admin/orders/create', [
             'books' => Book::published()->orderBy('title')->get(['id', 'title', 'price_kes'])
                 ->map(fn (Book $b) => ['id' => $b->id, 'title' => $b->title, 'priceKes' => $b->price_kes])->all(),
-            'clients' => ClientOptionData::collect(User::where('role', UserRole::Client)->orderBy('name')->get()),
+            'clients' => ClientOptionData::allClients(),
+            // ?client=ID preselects a client (from the Users page).
+            'selectedClientId' => $request->integer('client') ?: null,
             'manualMethods' => self::manualMethods(),
         ]);
     }

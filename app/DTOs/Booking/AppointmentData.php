@@ -22,6 +22,7 @@ final readonly class AppointmentData
         public ?string $notes,
         public bool $canCancel,
         public string $calendarUrl,
+        public bool $addedByOwner,
     ) {}
 
     public static function fromModel(Appointment $a): self
@@ -42,6 +43,7 @@ final readonly class AppointmentData
             notes: $a->notes,
             canCancel: $a->isCancellable(),
             calendarUrl: $a->googleCalendarUrl(),
+            addedByOwner: $a->wasRecordedByOwner(),
         );
     }
 

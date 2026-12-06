@@ -13,6 +13,11 @@ class NotifyOwnerOfServiceRequest implements ShouldQueue
 {
     public function handle(ServiceRequestSubmitted $event): void
     {
+        // The owner created it herself, so there is nothing to tell her.
+        if ($event->request->wasRecordedByOwner()) {
+            return;
+        }
+
         $ownerEmail = User::where('role', UserRole::Owner)->value('email');
 
         if ($ownerEmail) {

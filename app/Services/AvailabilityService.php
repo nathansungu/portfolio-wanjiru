@@ -82,6 +82,47 @@ class AvailabilityService
             && $this->isFree($startsAt);
     }
 
+    /**
+     * The owner booking for a client (e.g. over the phone) may pick any future
+     * whole hour up to a year ahead, including same-day, outside working hours
+     * and blocked days. It must still never land on another appointment.
+     */
+    public function isOpenForOwner(CarbonImmutable $startsAt): bool
+    {
+        return $startsAt->minute === 0
+            && $startsAt->isFuture()
+            && $startsAt <= CarbonImmutable::today()->addYear()->endOfDay()
+            && ! Appointment::query()
+                ->where('status', AppointmentStatus::Confirmed)
+                ->where('starts_at', $startsAt)
+                ->exists();
+    }
+
+    /**
+     * Start times ('Y-m-d H:i') of every upcoming confirmed appointment, so the
+     * owner's booking form can grey out taken hours.
+     *
+     * @return list<string>
+     */
+    public function upcomingBookedStarts(): array
+    {
+        return Appointment::upcoming()
+            ->orderBy('starts_at')
+            ->pluck('starts_at')
+            ->map(fn ($d) => $d->format('Y-m-d H:i'))
+            ->all();
+    }
+
+    /** @return list<string> upcoming blocked dates as Y-m-d */
+    public function upcomingBlockedDates(): array
+    {
+        return BlockedDate::where('date', '>=', today())
+            ->orderBy('date')
+            ->get()
+            ->map(fn (BlockedDate $b) => $b->date->format('Y-m-d'))
+            ->all();
+    }
+
     public function nextFreeSlot(): ?CarbonImmutable
     {
         for ($d = $this->firstBookableDate(); $d <= $this->lastBookableDate(); $d = $d->addDay()) {

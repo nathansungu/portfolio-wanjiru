@@ -36,6 +36,8 @@ export type Appointment = {
     notes: string | null;
     canCancel: boolean;
     calendarUrl: string;
+    /** The owner booked it on the client's behalf. */
+    addedByOwner: boolean;
 };
 
 export type AvailabilityRule = {

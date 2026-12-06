@@ -3,6 +3,11 @@
 
 Hello {{ $appointment->name }},
 
+@if ($appointment->wasRecordedByOwner())
+{{ config('app.name') }} has booked this appointment for you, as discussed.
+
+@endif
+
 **{{ $appointment->type->label() }}** ({{ $appointment->duration_minutes }} min)
 **{{ $appointment->starts_at->format('l j F Y, H:i') }} EAT**
 {{ $appointment->mode->label() }}@if ($appointment->mode === \App\Enums\MeetingMode::InPerson) at {{ config('booking.venue') }}@else. A meeting link or call details will follow before the session.@endif

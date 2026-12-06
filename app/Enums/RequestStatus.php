@@ -23,4 +23,10 @@ enum RequestStatus: string
     {
         return $this !== self::Completed;
     }
+
+    /** @return list<array{value: string, label: string}> */
+    public static function options(): array
+    {
+        return array_map(fn (self $s) => ['value' => $s->value, 'label' => $s->label()], self::cases());
+    }
 }

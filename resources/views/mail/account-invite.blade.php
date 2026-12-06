@@ -3,7 +3,7 @@
 
 Hello {{ $user->name }},
 
-We created an account for you so you can see your orders and download your books. Set your password to log in:
+{{ config('app.name') }} has created an account for you. In it you can follow your appointments, service requests and orders, and download any books you buy. Set your password to log in:
 
 <x-mail::button :url="$setPasswordUrl" color="success">
 Set my password

@@ -9,6 +9,7 @@ use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -88,6 +89,24 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
     protected function phone(): Attribute
     {
         return Attribute::make(set: fn (?string $v) => $v === null || trim($v) === '' ? null : KenyanPhone::normalize($v));
+    }
+
+    /**
+     * Name, email or phone contains the term. "0712 345" also finds the stored
+     * 254712345... form.
+     *
+     * @param  Builder<self>  $query
+     */
+    public function scopeSearch(Builder $query, string $term): void
+    {
+        $like = '%'.str_replace(['%', '_'], ['\%', '\_'], $term).'%';
+        $digits = preg_replace('/\D+/', '', $term) ?? '';
+        $phone = str_starts_with($digits, '0') ? '254'.substr($digits, 1) : $digits;
+
+        $query->where(fn (Builder $q) => $q
+            ->where('name', 'like', $like)
+            ->orWhere('email', 'like', $like)
+            ->when(strlen($phone) >= 3, fn (Builder $q) => $q->orWhere('phone', 'like', '%'.$phone.'%')));
     }
 
     public function isOwner(): bool

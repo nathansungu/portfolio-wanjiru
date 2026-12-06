@@ -26,15 +26,8 @@ class BookingController extends Controller
 
         return Inertia::render('public/book', [
             'seo' => (new SeoData('Book a consultation', 'Pick a time for a consultation with Wanjiru Kamau, CPA(K): audit, tax and financial advisory in Nairobi or online.'))->toArray(),
-            'types' => collect(AppointmentType::cases())->map(fn (AppointmentType $t) => [
-                'value' => $t->value,
-                'label' => $t->label(),
-                'duration' => $t->durationMinutes(),
-            ])->all(),
-            'modes' => collect(MeetingMode::cases())->map(fn (MeetingMode $m) => [
-                'value' => $m->value,
-                'label' => $m->label(),
-            ])->all(),
+            'types' => AppointmentType::options(),
+            'modes' => MeetingMode::options(),
             'venue' => config('booking.venue'),
             'days' => $availability->days(),
             'selectedDate' => $selected?->format('Y-m-d'),

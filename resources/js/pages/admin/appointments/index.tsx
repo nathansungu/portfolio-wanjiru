@@ -1,5 +1,5 @@
-import { Head, router } from '@inertiajs/react';
-import { Ban, Mail, Phone } from 'lucide-react';
+import { Head, Link, router } from '@inertiajs/react';
+import { Ban, Mail, Phone, Plus } from 'lucide-react';
 import { useState } from 'react';
 import {
     DataTable,
@@ -10,7 +10,8 @@ import {
 } from '@/components/admin/data-table';
 import { StatusBadge as AppointmentStatusBadge } from '@/components/booking/status-badge';
 import { cn } from '@/lib/utils';
-import { cancel } from '@/routes/admin/appointments';
+import { Button } from '@/components/ui/button';
+import { cancel, create } from '@/routes/admin/appointments';
 import type { Appointment } from '@/types/booking';
 
 const COLUMNS = 5;
@@ -84,6 +85,11 @@ function AppointmentRow({ appointment: a }: { appointment: Appointment }) {
                 {a.phone && (
                     <div className="text-muted-foreground">{a.phone}</div>
                 )}
+                {a.addedByOwner && (
+                    <div className="mt-0.5 text-xs text-muted-foreground">
+                        Added by you
+                    </div>
+                )}
             </td>
             <td>
                 {a.type} ({a.durationMinutes} min)
@@ -143,7 +149,15 @@ export default function AdminAppointments({
     return (
         <>
             <Head title="Appointments" />
-            <h1 className="mb-4 text-3xl">Appointments</h1>
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                <h1 className="text-3xl">Appointments</h1>
+                <Button asChild variant="brand">
+                    <Link href={create()}>
+                        <Plus />
+                        New appointment
+                    </Link>
+                </Button>
+            </div>
 
             <div
                 role="tablist"

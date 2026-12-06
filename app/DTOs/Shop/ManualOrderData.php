@@ -11,8 +11,7 @@ final readonly class ManualOrderData
      * @param  bool  $alreadyPaid  true: record an offline payment now; false: send an M-Pesa prompt to $phone
      */
     public function __construct(
-        public string $name,
-        public string $email,
+        public int $userId,
         public ?string $phone,
         public array $bookIds,
         public bool $alreadyPaid,

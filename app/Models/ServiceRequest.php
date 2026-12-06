@@ -17,9 +17,10 @@ use Illuminate\Support\Carbon;
  * @property int $price_kes
  * @property string|null $notes
  * @property RequestStatus $status
+ * @property int|null $recorded_by
  * @property Carbon $created_at
  */
-#[Fillable(['user_id', 'service_id', 'service_name', 'price_kes', 'notes', 'status'])]
+#[Fillable(['user_id', 'service_id', 'service_name', 'price_kes', 'notes', 'status', 'recorded_by'])]
 class ServiceRequest extends Model
 {
     use HasFactory;
@@ -36,6 +37,12 @@ class ServiceRequest extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /** True when the owner created this request on the client's behalf. */
+    public function wasRecordedByOwner(): bool
+    {
+        return $this->recorded_by !== null;
     }
 
     /** @return BelongsTo<Service, $this> */

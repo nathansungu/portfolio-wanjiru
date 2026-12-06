@@ -1,5 +1,6 @@
 import { Head, Link, useForm } from '@inertiajs/react';
 import { Smartphone, Wallet } from 'lucide-react';
+import { ClientSearch } from '@/components/admin/client-search';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -8,7 +9,7 @@ import { Label } from '@/components/ui/label';
 import { NativeSelect } from '@/components/ui/native-select';
 import { Spinner } from '@/components/ui/spinner';
 import { Textarea } from '@/components/ui/textarea';
-import { formatKes } from '@/lib/format';
+import { formatKes, localPhone } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import { index, store } from '@/routes/admin/orders';
 import type { BookOption, ClientOption, Option } from '@/types/shop';
@@ -19,15 +20,15 @@ export default function CreateOrder({
     books,
     clients,
     manualMethods,
+    selectedClientId,
 }: {
     books: BookOption[];
     clients: ClientOption[];
+    selectedClientId: number | null;
     manualMethods: Option[];
 }) {
     const form = useForm({
-        client_id: '',
-        name: '',
-        email: '',
+        user_id: selectedClientId ? String(selectedClientId) : '',
         phone: '',
         book_ids: [] as number[],
         payment: 'paid' as Payment,
@@ -41,20 +42,9 @@ export default function CreateOrder({
         errors.book_ids ??
         Object.entries(errors).find(([k]) => k.startsWith('book_ids.'))?.[1];
 
-    const existing = form.data.client_id !== '';
     const total = books
         .filter((b) => form.data.book_ids.includes(b.id))
         .reduce((sum, b) => sum + b.priceKes, 0);
-
-    const pickClient = (id: string) => {
-        const client = clients.find((c) => String(c.id) === id);
-        form.setData((d) => ({
-            ...d,
-            client_id: id,
-            name: client?.name ?? '',
-            email: client?.email ?? '',
-        }));
-    };
 
     const toggleBook = (id: number, checked: boolean) =>
         form.setData(
@@ -66,8 +56,6 @@ export default function CreateOrder({
 
     const submit = (e: React.FormEvent) => {
         e.preventDefault();
-        // client_id only drives the picker; the server resolves the client by email.
-        form.transform(({ client_id: _unused, ...d }) => d);
         form.post(store().url);
     };
 
@@ -88,64 +76,18 @@ export default function CreateOrder({
             </p>
 
             <form onSubmit={submit} className="grid max-w-160 gap-5">
-                <section className="grid gap-4 rounded border bg-card p-5">
-                    <h2 className="text-lg">Client</h2>
-
-                    {clients.length > 0 && (
-                        <div className="grid gap-2">
-                            <Label htmlFor="client_id">Existing client</Label>
-                            <NativeSelect
-                                id="client_id"
-                                value={form.data.client_id}
-                                onChange={(e) => pickClient(e.target.value)}
-                            >
-                                <option value="">
-                                    New client (enter details below)
-                                </option>
-                                {clients.map((c) => (
-                                    <option key={c.id} value={c.id}>
-                                        {c.name} ({c.email})
-                                    </option>
-                                ))}
-                            </NativeSelect>
-                        </div>
-                    )}
-
-                    <div className="grid gap-4 sm:grid-cols-2">
-                        <div className="grid gap-2">
-                            <Label htmlFor="name">Name</Label>
-                            <Input
-                                id="name"
-                                value={form.data.name}
-                                readOnly={existing}
-                                onChange={(e) =>
-                                    form.setData('name', e.target.value)
-                                }
-                            />
-                            <InputError message={form.errors.name} />
-                        </div>
-                        <div className="grid gap-2">
-                            <Label htmlFor="email">Email</Label>
-                            <Input
-                                id="email"
-                                type="email"
-                                value={form.data.email}
-                                readOnly={existing}
-                                onChange={(e) =>
-                                    form.setData('email', e.target.value)
-                                }
-                            />
-                            <InputError message={form.errors.email} />
-                        </div>
-                    </div>
-                    {!existing && (
-                        <p className="text-sm text-muted-foreground">
-                            A new client gets an email to set their password. If
-                            the email already has an account, the order is added
-                            to it.
-                        </p>
-                    )}
-                </section>
+                <ClientSearch
+                    clients={clients}
+                    value={form.data.user_id}
+                    error={form.errors.user_id}
+                    onChange={(id, client) =>
+                        form.setData((d) => ({
+                            ...d,
+                            user_id: id,
+                            phone: d.phone || localPhone(client?.phone),
+                        }))
+                    }
+                />
 
                 <section className="grid gap-3 rounded border bg-card p-5">
                     <h2 className="text-lg">Books</h2>
@@ -344,7 +286,9 @@ export default function CreateOrder({
                         type="submit"
                         variant="brand"
                         disabled={
-                            form.processing || form.data.book_ids.length === 0
+                            form.processing ||
+                            form.data.book_ids.length === 0 ||
+                            form.data.user_id === ''
                         }
                     >
                         {form.processing && <Spinner />}

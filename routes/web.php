@@ -83,9 +83,15 @@ Route::middleware(['auth', 'verified', 'two-factor'])->prefix('portal')->name('p
 */
 Route::middleware(['auth', 'verified', 'two-factor', 'owner'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/', Admin\DashboardController::class)->name('dashboard');
+    Route::get('users', [Admin\UserController::class, 'index'])->name('users.index');
+    Route::post('users', [Admin\UserController::class, 'store'])->middleware('throttle:30,1')->name('users.store');
     Route::get('appointments', [Admin\AppointmentController::class, 'index'])->name('appointments.index');
+    Route::get('appointments/create', [Admin\AppointmentController::class, 'create'])->name('appointments.create');
+    Route::post('appointments', [Admin\AppointmentController::class, 'store'])->middleware('throttle:30,1')->name('appointments.store');
     Route::post('appointments/{appointment}/cancel', [Admin\AppointmentController::class, 'cancel'])->name('appointments.cancel');
     Route::get('requests', [Admin\ServiceRequestController::class, 'index'])->name('requests.index');
+    Route::get('requests/create', [Admin\ServiceRequestController::class, 'create'])->name('requests.create');
+    Route::post('requests', [Admin\ServiceRequestController::class, 'store'])->middleware('throttle:30,1')->name('requests.store');
     Route::patch('requests/{serviceRequest}/status', [Admin\ServiceRequestController::class, 'updateStatus'])->name('requests.status');
     Route::get('services', [Admin\ServiceController::class, 'index'])->name('services.index');
     Route::get('services/create', [Admin\ServiceController::class, 'create'])->name('services.create');

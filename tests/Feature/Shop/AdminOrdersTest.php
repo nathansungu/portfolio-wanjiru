@@ -41,10 +41,11 @@ function orderWithBook(User $user, OrderStatus $status, array $o = []): Order
     return $order;
 }
 
+/** Defaults to the first client (the one made in beforeEach). */
 function manualPayload(array $o = []): array
 {
     return array_merge([
-        'name' => 'Jane Wambui', 'email' => 'jane@example.test', 'book_ids' => [],
+        'user_id' => User::where('role', UserRole::Client)->orderBy('id')->value('id'), 'book_ids' => [],
         'payment' => 'paid', 'payment_method' => 'cash', 'reference' => 'RCPT-1', 'notes' => 'Paid at the office',
     ], $o);
 }
@@ -55,17 +56,17 @@ beforeEach(function () {
     $this->books = Book::factory()->count(2)->sequence(['price_kes' => 1000], ['price_kes' => 2500])->create();
 });
 
-test('the owner can record a paid order for a new client at catalogue price', function () {
+test('the owner can record a paid order for an existing client at catalogue price', function () {
     Mail::fake();
 
     $this->actingAs($this->owner)
         ->post(route('admin.orders.store'), manualPayload(['book_ids' => $this->books->pluck('id')->all()]))
         ->assertRedirect(route('admin.orders.index'));
 
-    $user = User::where('email', 'jane@example.test')->firstOrFail();
+    $user = $this->client;
     $order = Order::firstOrFail();
 
-    expect($user->role)->toBe(UserRole::Client)
+    expect(User::count())->toBe(2)
         ->and($order)
         ->user_id->toBe($user->id)
         ->status->toBe(OrderStatus::Paid)
@@ -77,21 +78,19 @@ test('the owner can record a paid order for a new client at catalogue price', fu
         ->and($order->items)->toHaveCount(2)
         ->and(Book::ownedBy($user)->count())->toBe(2);
 
-    Mail::assertQueued(AccountInvite::class, fn ($m) => $m->user->is($user));
+    Mail::assertNotQueued(AccountInvite::class);
     Mail::assertQueued(OrderReceipt::class);
 });
 
-test('an existing email gets the order without a new account or invite', function () {
-    Mail::fake();
-
+test('manual orders are only for existing clients', function () {
     $this->actingAs($this->owner)
-        ->post(route('admin.orders.store'), manualPayload(['email' => strtoupper($this->client->email), 'reference' => '', 'book_ids' => [$this->books[0]->id]]))
-        ->assertRedirect();
+        ->post(route('admin.orders.store'), manualPayload(['user_id' => null, 'book_ids' => [$this->books[0]->id]]))
+        ->assertSessionHasErrors('user_id');
+    $this->actingAs($this->owner)
+        ->post(route('admin.orders.store'), manualPayload(['user_id' => 999, 'book_ids' => [$this->books[0]->id]]))
+        ->assertSessionHasErrors('user_id');
 
-    expect(User::count())->toBe(2)
-        ->and(Order::first())->user_id->toBe($this->client->id)->payment_reference->toBeNull();
-
-    Mail::assertNotQueued(AccountInvite::class);
+    expect(Order::count())->toBe(0)->and(User::count())->toBe(2);
 });
 
 test('a prompt order sends an M-Pesa push and stays pending', function () {
@@ -117,9 +116,9 @@ test('manual order validation', function () {
     $this->actingAs($this->owner)->post(route('admin.orders.store'), manualPayload(['book_ids' => [$unpublished->id]]))->assertSessionHasErrors('book_ids.0');
     $this->actingAs($this->owner)->post(route('admin.orders.store'), manualPayload(['book_ids' => [$this->books[0]->id], 'payment_method' => 'mpesa']))->assertSessionHasErrors('payment_method');
     $this->actingAs($this->owner)->post(route('admin.orders.store'), manualPayload(['book_ids' => [$this->books[0]->id], 'payment' => 'prompt']))->assertSessionHasErrors('phone');
-    $this->actingAs($this->owner)->post(route('admin.orders.store'), manualPayload(['book_ids' => [$this->books[0]->id], 'email' => $this->owner->email]))->assertSessionHasErrors('email');
+    $this->actingAs($this->owner)->post(route('admin.orders.store'), manualPayload(['book_ids' => [$this->books[0]->id], 'user_id' => $this->owner->id]))->assertSessionHasErrors('user_id');
     $this->actingAs($this->owner)->post(route('admin.orders.store'), manualPayload([
-        'email' => $this->client->email, 'book_ids' => [$owned->items->first()->book_id],
+        'book_ids' => [$owned->items->first()->book_id],
     ]))->assertSessionHasErrors('book_ids');
 
     expect(Order::count())->toBe(1);
