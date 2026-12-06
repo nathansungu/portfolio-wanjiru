@@ -16,11 +16,12 @@ class CampaignMail extends Mailable implements ShouldQueue
 {
     use Queueable, SerializesModels;
 
-    public function __construct(public Campaign $campaign, public Subscriber $subscriber) {}
+    /** A null subscriber is the owner's test copy: "[Test]" subject, no working unsubscribe link. */
+    public function __construct(public Campaign $campaign, public ?Subscriber $subscriber = null) {}
 
     public function envelope(): Envelope
     {
-        return new Envelope(subject: $this->campaign->subject);
+        return new Envelope(subject: ($this->subscriber ? '' : '[Test] ').$this->campaign->subject);
     }
 
     public function headers(): Headers
@@ -35,6 +36,6 @@ class CampaignMail extends Mailable implements ShouldQueue
 
     private function unsubscribeUrl(): string
     {
-        return route('newsletter.unsubscribe', $this->subscriber->token);
+        return $this->subscriber ? route('newsletter.unsubscribe', $this->subscriber->token) : route('home');
     }
 }

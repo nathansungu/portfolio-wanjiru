@@ -1,5 +1,16 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { Pencil, Plus, Send, Trash2 } from 'lucide-react';
+import {
+    Copy,
+    Mail,
+    MailCheck,
+    MailX,
+    Plus,
+    Search,
+    Trash2,
+    UserPlus,
+    UserRoundPen,
+} from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import {
     DataTable,
     DataTableEmpty,
@@ -7,12 +18,23 @@ import {
     DataTableRow,
     RowActions,
 } from '@/components/admin/data-table';
+import type { RowAction } from '@/components/admin/data-table';
+import { campaignActions } from '@/components/admin/campaign-actions';
 import { LeadMagnetForm } from '@/components/admin/lead-magnet-form';
+import { SubscriberEmailDialog } from '@/components/admin/subscriber-email-dialog';
 import { Pagination } from '@/components/pagination';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { NativeSelect } from '@/components/ui/native-select';
+import { plural } from '@/components/admin/campaign-actions';
 import { cn } from '@/lib/utils';
-import { create, destroy, edit, index, send } from '@/routes/admin/promotions';
+import { create, edit, index, show } from '@/routes/admin/promotions';
+import {
+    confirmation,
+    destroy as destroySubscriber,
+    unsubscribe,
+} from '@/routes/admin/subscribers';
 import type { Campaign, Subscriber } from '@/types/newsletter';
 import type { PageMeta } from '@/types/pagination';
 
@@ -26,6 +48,9 @@ const SUBSCRIBER_STATUS: Record<
 };
 
 type Tab = 'campaigns' | 'subscribers' | 'download';
+type Filters = { q: string; status: Subscriber['status'] | null };
+
+const keep = { preserveScroll: true };
 
 export default function AdminPromotions({
     tab,
@@ -35,6 +60,7 @@ export default function AdminPromotions({
     activeCount,
     page,
     magnet,
+    filters,
 }: {
     tab: Tab;
     campaignCount: number;
@@ -43,6 +69,7 @@ export default function AdminPromotions({
     activeCount: number;
     page: PageMeta | null;
     magnet: { title: string | null };
+    filters: Filters;
 }) {
     const tabs: { value: Tab; label: string; hint: string }[] = [
         {
@@ -64,9 +91,9 @@ export default function AdminPromotions({
 
     return (
         <>
-            <Head title="Promotions" />
+            <Head title="Newsletter" />
             <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-                <h1 className="text-3xl">Promotions</h1>
+                <h1 className="text-3xl">Newsletter</h1>
                 <Button asChild>
                     <Link href={create()}>
                         <Plus /> New campaign
@@ -75,7 +102,7 @@ export default function AdminPromotions({
             </div>
 
             <nav
-                aria-label="Promotions sections"
+                aria-label="Newsletter sections"
                 className="mb-4 flex flex-wrap gap-6 border-b"
             >
                 {tabs.map((t) => {
@@ -110,7 +137,11 @@ export default function AdminPromotions({
                 />
             )}
             {tab === 'subscribers' && (
-                <SubscribersTable subscribers={subscribers} page={page} />
+                <SubscribersTable
+                    subscribers={subscribers}
+                    page={page}
+                    filters={filters}
+                />
             )}
             {tab === 'download' && <LeadMagnetForm title={magnet.title} />}
         </>
@@ -128,7 +159,7 @@ function CampaignsTable({
         <DataTable>
             <DataTableHead>
                 <th>Subject</th>
-                <th className="w-48">Status</th>
+                <th className="w-52">Status</th>
             </DataTableHead>
             <tbody>
                 {campaigns.map((c) => (
@@ -148,17 +179,131 @@ function CampaignsTable({
     );
 }
 
+function CampaignRow({
+    campaign: c,
+    activeCount,
+}: {
+    campaign: Campaign;
+    activeCount: number;
+}) {
+    const draft = c.status === 'draft';
+
+    return (
+        <DataTableRow>
+            <td>
+                <RowActions
+                    label={`"${c.subject}"`}
+                    actions={campaignActions(c, activeCount)}
+                />
+            </td>
+            <td>
+                <Link
+                    href={draft ? edit(c.id) : show(c.id)}
+                    className="font-medium text-foreground hover:underline"
+                >
+                    {c.subject}
+                </Link>
+                <div className="text-muted-foreground">{c.date}</div>
+            </td>
+            <td>
+                <Badge variant={draft ? 'outline' : 'secondary'}>
+                    {c.statusLabel}
+                </Badge>
+                {c.sentAt && (
+                    <div className="mt-1 text-muted-foreground">
+                        {c.sentAt} · {plural(c.recipientCount, 'recipient')}
+                    </div>
+                )}
+                {!!c.newSubscribers && (
+                    <div className="mt-1 text-xs text-brand-strong">
+                        {plural(c.newSubscribers, 'new subscriber')} since
+                    </div>
+                )}
+            </td>
+        </DataTableRow>
+    );
+}
+
 function SubscribersTable({
     subscribers,
     page,
+    filters,
 }: {
     subscribers: Subscriber[];
     page: PageMeta | null;
+    filters: Filters;
 }) {
+    const [query, setQuery] = useState(filters.q);
+    const [inviting, setInviting] = useState(false);
+    const [fixing, setFixing] = useState<Subscriber | null>(null);
+    const first = useRef(true);
+
+    const visit = (q: string, status: string | null) =>
+        router.get(
+            index({
+                query: {
+                    tab: 'subscribers',
+                    ...(q.trim() ? { q: q.trim() } : {}),
+                    ...(status ? { status } : {}),
+                },
+            }).url,
+            {},
+            { preserveState: true, preserveScroll: true, replace: true },
+        );
+
+    // Search as you type (debounced); the URL keeps the filters.
+    useEffect(() => {
+        if (first.current) {
+            first.current = false;
+
+            return;
+        }
+
+        const t = setTimeout(() => visit(query, filters.status), 300);
+
+        return () => clearTimeout(t);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [query]);
+
+    const filtered = filters.q !== '' || filters.status !== null;
+
     return (
         <>
+            <div className="mb-4 flex flex-wrap items-center gap-3">
+                <div className="relative w-full max-w-sm">
+                    <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+                    <Input
+                        type="search"
+                        aria-label="Search subscribers"
+                        placeholder="Search by email"
+                        className="pl-9"
+                        value={query}
+                        onChange={(e) => setQuery(e.target.value)}
+                    />
+                </div>
+                <NativeSelect
+                    aria-label="Filter by status"
+                    value={filters.status ?? ''}
+                    onChange={(e) => visit(query, e.target.value || null)}
+                    className="w-52"
+                >
+                    <option value="">All statuses</option>
+                    <option value="subscribed">Subscribed</option>
+                    <option value="pending">Awaiting confirmation</option>
+                    <option value="unsubscribed">Unsubscribed</option>
+                </NativeSelect>
+                <Button
+                    variant="outline"
+                    className="ml-auto"
+                    onClick={() => setInviting(true)}
+                >
+                    <UserPlus />
+                    Invite subscriber
+                </Button>
+            </div>
+
             <DataTable>
-                <DataTableHead actions={false}>
+                <DataTableHead>
                     <th>Email</th>
                     <th className="hidden w-36 sm:table-cell">Since</th>
                     <th className="w-48">Status</th>
@@ -167,9 +312,16 @@ function SubscribersTable({
                     {subscribers.map((s) => (
                         <DataTableRow
                             key={s.id}
-                            actions={false}
                             muted={s.status === 'unsubscribed'}
                         >
+                            <td>
+                                <RowActions
+                                    label={s.email}
+                                    actions={subscriberActions(s, () =>
+                                        setFixing(s),
+                                    )}
+                                />
+                            </td>
                             <td className="break-all">
                                 {s.email}
                                 <div className="text-muted-foreground sm:hidden">
@@ -189,103 +341,91 @@ function SubscribersTable({
                         </DataTableRow>
                     ))}
                     {subscribers.length === 0 && (
-                        <DataTableEmpty colSpan={3}>
-                            No subscribers yet.
+                        <DataTableEmpty colSpan={4}>
+                            {filtered
+                                ? 'No subscriber matches these filters.'
+                                : 'No subscribers yet.'}
                         </DataTableEmpty>
                     )}
                 </tbody>
             </DataTable>
             {page && <Pagination page={page} />}
+
+            <SubscriberEmailDialog open={inviting} onOpenChange={setInviting} />
+            <SubscriberEmailDialog
+                open={fixing !== null}
+                onOpenChange={(open) => !open && setFixing(null)}
+                subscriber={fixing}
+            />
         </>
     );
 }
 
-function CampaignRow({
-    campaign: c,
-    activeCount,
-}: {
-    campaign: Campaign;
-    activeCount: number;
-}) {
-    const draft = c.status === 'draft';
+/**
+ * The ⋮ menu for a subscriber. Nobody is put back on the list by the owner:
+ * "Resend confirmation" asks them, and only their click subscribes them.
+ */
+function subscriberActions(s: Subscriber, onFix: () => void): RowAction[] {
+    const items: (RowAction | false)[] = [
+        {
+            label: 'Copy email',
+            icon: Copy,
+            onSelect: () => void navigator.clipboard?.writeText(s.email),
+        },
+        { label: 'Email them', icon: Mail, external: `mailto:${s.email}` },
+        s.status !== 'subscribed' && {
+            label: s.canResendConfirmation
+                ? 'Resend confirmation email'
+                : 'Confirmation sent in the last 24 hours',
+            icon: MailCheck,
+            disabled: !s.canResendConfirmation,
+            separated: true,
+            onSelect: () => {
+                if (
+                    s.status === 'pending' ||
+                    window.confirm(
+                        `${s.email} unsubscribed. Only send this if they asked to rejoin. Send the confirmation email?`,
+                    )
+                ) {
+                    router.post(confirmation(s.id).url, {}, keep);
+                }
+            },
+        },
+        s.status !== 'unsubscribed' && {
+            label: 'Fix email address',
+            icon: UserRoundPen,
+            separated: s.status === 'subscribed',
+            onSelect: onFix,
+        },
+        s.status === 'subscribed' && {
+            label: 'Unsubscribe',
+            icon: MailX,
+            onSelect: () => {
+                if (
+                    window.confirm(
+                        `Unsubscribe ${s.email}? They stop receiving campaigns.`,
+                    )
+                ) {
+                    router.post(unsubscribe(s.id).url, {}, keep);
+                }
+            },
+        },
+        {
+            label: 'Delete',
+            icon: Trash2,
+            destructive: true,
+            separated: true,
+            onSelect: () => {
+                if (
+                    window.confirm(
+                        `Delete ${s.email} completely? Use this for "forget me" requests; Unsubscribe is the normal opt-out.`,
+                    )
+                ) {
+                    router.delete(destroySubscriber(s.id).url, keep);
+                }
+            },
+        },
+    ];
 
-    return (
-        <DataTableRow>
-            <td>
-                {/* Sent campaigns are immutable, so they have no actions. */}
-                <RowActions
-                    label={`"${c.subject}"`}
-                    actions={
-                        draft
-                            ? [
-                                  {
-                                      label: 'Edit',
-                                      icon: Pencil,
-                                      href: edit(c.id).url,
-                                  },
-                                  {
-                                      label: `Send to ${activeCount} subscribers`,
-                                      icon: Send,
-                                      disabled: activeCount === 0,
-                                      onSelect: () => {
-                                          if (
-                                              window.confirm(
-                                                  `Send "${c.subject}" to ${activeCount} subscribers? This cannot be undone.`,
-                                              )
-                                          ) {
-                                              router.post(
-                                                  send(c.id).url,
-                                                  {},
-                                                  { preserveScroll: true },
-                                              );
-                                          }
-                                      },
-                                  },
-                                  {
-                                      label: 'Delete',
-                                      icon: Trash2,
-                                      destructive: true,
-                                      separated: true,
-                                      onSelect: () => {
-                                          if (
-                                              window.confirm(
-                                                  `Delete the draft "${c.subject}"?`,
-                                              )
-                                          ) {
-                                              router.delete(destroy(c.id).url, {
-                                                  preserveScroll: true,
-                                              });
-                                          }
-                                      },
-                                  },
-                              ]
-                            : []
-                    }
-                />
-            </td>
-            <td>
-                {draft ? (
-                    <Link
-                        href={edit(c.id)}
-                        className="font-medium text-foreground hover:underline"
-                    >
-                        {c.subject}
-                    </Link>
-                ) : (
-                    <span className="font-medium">{c.subject}</span>
-                )}
-                <div className="text-muted-foreground">{c.date}</div>
-            </td>
-            <td>
-                <Badge variant={draft ? 'outline' : 'secondary'}>
-                    {c.statusLabel}
-                </Badge>
-                {c.sentAt && (
-                    <div className="mt-1 text-muted-foreground">
-                        {c.sentAt} · {c.recipientCount} recipients
-                    </div>
-                )}
-            </td>
-        </DataTableRow>
-    );
+    return items.filter((a): a is RowAction => a !== false);
 }

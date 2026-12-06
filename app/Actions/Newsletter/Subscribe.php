@@ -2,14 +2,13 @@
 
 namespace App\Actions\Newsletter;
 
-use App\Mail\ConfirmSubscriptionMail;
 use App\Models\Subscriber;
-use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 
 class Subscribe
 {
+    public function __construct(private SendConfirmation $confirmation) {}
+
     /**
      * Double opt-in: nobody is added to the list until the owner of the
      * address clicks the emailed link. Already-confirmed addresses get nothing
@@ -39,12 +38,7 @@ class Subscribe
 
         $subscriber->save();
 
-        $key = 'newsletter-confirm.'.sha1($email);
-
-        if (! RateLimiter::tooManyAttempts($key, 1)) {
-            RateLimiter::hit($key, 600);
-            Mail::to($email)->queue(new ConfirmSubscriptionMail($subscriber));
-        }
+        $this->confirmation->handle($subscriber, cooldownMinutes: 10);
 
         return $subscriber;
     }

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -15,8 +16,9 @@ use Illuminate\Support\Carbon;
  * @property Carbon $subscribed_at
  * @property Carbon|null $confirmed_at set when the owner of the address clicked the emailed link
  * @property Carbon|null $unsubscribed_at
+ * @property Carbon|null $confirmation_sent_at last confirmation email (re-send limit)
  */
-#[Fillable(['email', 'token', 'subscribed_at', 'confirmed_at', 'unsubscribed_at'])]
+#[Fillable(['email', 'token', 'subscribed_at', 'confirmed_at', 'unsubscribed_at', 'confirmation_sent_at'])]
 class Subscriber extends Model
 {
     use HasFactory;
@@ -27,6 +29,7 @@ class Subscriber extends Model
             'subscribed_at' => 'datetime',
             'confirmed_at' => 'datetime',
             'unsubscribed_at' => 'datetime',
+            'confirmation_sent_at' => 'datetime',
         ];
     }
 
@@ -34,6 +37,23 @@ class Subscriber extends Model
     public function scopeActive(Builder $query): void
     {
         $query->whereNotNull('confirmed_at')->whereNull('unsubscribed_at');
+    }
+
+    /** Active subscribers who confirmed after the given moment (they missed a campaign sent then). */
+    public function scopeActiveSince(Builder $query, CarbonInterface $moment): void
+    {
+        $query->active()->where('confirmed_at', '>', $moment);
+    }
+
+    /** Admin list filter: pending, subscribed or unsubscribed (see status()). */
+    public function scopeWithStatus(Builder $query, string $status): void
+    {
+        match ($status) {
+            'unsubscribed' => $query->whereNotNull('unsubscribed_at'),
+            'pending' => $query->whereNull('unsubscribed_at')->whereNull('confirmed_at'),
+            'subscribed' => $query->active(),
+            default => null,
+        };
     }
 
     public function isActive(): bool

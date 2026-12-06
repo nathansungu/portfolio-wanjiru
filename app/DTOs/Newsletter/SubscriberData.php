@@ -2,6 +2,7 @@
 
 namespace App\DTOs\Newsletter;
 
+use App\Actions\Newsletter\ResendConfirmation;
 use App\Models\Subscriber;
 
 /** Deliberately omits the unsubscribe token: it is a credential. */
@@ -13,11 +14,18 @@ final readonly class SubscriberData
         public bool $active,
         public string $status,
         public string $date,
+        /** False while active, or within a day of the last confirmation email (ResendConfirmation). */
+        public bool $canResendConfirmation = false,
     ) {}
 
     public static function fromModel(Subscriber $s): self
     {
-        return new self($s->id, $s->email, $s->isActive(), $s->status(), $s->subscribed_at->format('j M Y'));
+        $recentlySent = $s->confirmation_sent_at?->gt(now()->subMinutes(ResendConfirmation::COOLDOWN_MINUTES)) ?? false;
+
+        return new self(
+            $s->id, $s->email, $s->isActive(), $s->status(), $s->subscribed_at->format('j M Y'),
+            ! $s->isActive() && ! $recentlySent,
+        );
     }
 
     /**
