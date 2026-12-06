@@ -117,7 +117,8 @@ function RequestRow({
             <td>
                 {r.serviceName}
                 <div className="text-muted-foreground">
-                    {formatKes(r.priceKes)} · {r.date}
+                    {r.priceKes !== null && `${formatKes(r.priceKes)} · `}
+                    {r.date}
                 </div>
                 {/* The note column is hidden on small screens. */}
                 {r.notes && (

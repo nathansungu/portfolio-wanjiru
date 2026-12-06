@@ -104,7 +104,7 @@ final class StructuredData
     }
 
     /** @return array<string, mixed> */
-    public static function service(Service $service): array
+    public static function service(Service $service, bool $withPrice = true): array
     {
         return [
             '@type' => 'Service',
@@ -112,8 +112,7 @@ final class StructuredData
             'description' => $service->description,
             'provider' => ['@id' => url('/').'/#business'],
             'areaServed' => ['@type' => 'Country', 'name' => 'Kenya'],
-            'offers' => ['@type' => 'Offer', 'price' => $service->price_kes, 'priceCurrency' => 'KES'],
-        ];
+        ] + ($withPrice ? ['offers' => ['@type' => 'Offer', 'price' => $service->price_kes, 'priceCurrency' => 'KES']] : []);
     }
 
     /**

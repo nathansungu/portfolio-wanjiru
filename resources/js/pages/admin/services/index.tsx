@@ -1,4 +1,5 @@
 import { Head, Link, router } from '@inertiajs/react';
+import { useState } from 'react';
 import { Eye, EyeOff, ExternalLink, Pencil, Plus, Trash2 } from 'lucide-react';
 import {
     DataTable,
@@ -10,13 +11,25 @@ import {
 } from '@/components/admin/data-table';
 import { Button } from '@/components/ui/button';
 import { formatKes } from '@/lib/format';
-import { create, destroy, edit, publish } from '@/routes/admin/services';
+import {
+    create,
+    destroy,
+    edit,
+    pricesVisibility,
+    publish,
+} from '@/routes/admin/services';
 import { show } from '@/routes/services';
 import type { Service } from '@/types/services';
 
 const COLUMNS = 4;
 
-export default function AdminServices({ services }: { services: Service[] }) {
+export default function AdminServices({
+    services,
+    pricesPublic,
+}: {
+    services: Service[];
+    pricesPublic: boolean;
+}) {
     return (
         <>
             <Head title="Services" />
@@ -28,6 +41,8 @@ export default function AdminServices({ services }: { services: Service[] }) {
                     </Link>
                 </Button>
             </div>
+
+            <PricesVisibility pricesPublic={pricesPublic} />
 
             <DataTable>
                 <DataTableHead>
@@ -102,7 +117,9 @@ function ServiceRow({ service: s }: { service: Service }) {
                 </Link>
                 <div className="text-muted-foreground">{s.turnaround}</div>
             </td>
-            <td className="whitespace-nowrap">{formatKes(s.priceKes)}</td>
+            <td className="whitespace-nowrap">
+                {s.priceKes !== null && formatKes(s.priceKes)}
+            </td>
             <td>
                 <StatusBadge
                     on={s.published}
@@ -111,5 +128,45 @@ function ServiceRow({ service: s }: { service: Service }) {
                 />
             </td>
         </DataTableRow>
+    );
+}
+
+/** Site-wide switch: are service prices shown to visitors and clients? */
+function PricesVisibility({ pricesPublic }: { pricesPublic: boolean }) {
+    const [saving, setSaving] = useState(false);
+
+    return (
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-card p-4">
+            <div className="max-w-xl">
+                <p className="font-medium">
+                    {pricesPublic
+                        ? 'Prices are shown on the site'
+                        : 'Prices are hidden from visitors and clients'}
+                </p>
+                <p className="text-sm text-muted-foreground">
+                    {pricesPublic
+                        ? 'Visitors see each service’s price, and clients see it on their requests and emails.'
+                        : 'Service pages say the fee is confirmed before work starts. You still see every price here and on requests.'}
+                </p>
+            </div>
+            <Button
+                variant={pricesPublic ? 'outline' : 'brand'}
+                disabled={saving}
+                onClick={() =>
+                    router.put(
+                        pricesVisibility().url,
+                        { public: !pricesPublic },
+                        {
+                            preserveScroll: true,
+                            onStart: () => setSaving(true),
+                            onFinish: () => setSaving(false),
+                        },
+                    )
+                }
+            >
+                {pricesPublic ? <EyeOff /> : <Eye />}
+                {pricesPublic ? 'Hide prices' : 'Show prices on the site'}
+            </Button>
+        </div>
     );
 }

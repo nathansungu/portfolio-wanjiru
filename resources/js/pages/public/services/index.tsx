@@ -10,8 +10,8 @@ export default function ServicesIndex({ services }: { services: Service[] }) {
             <Section>
                 <h1 className="mb-2 text-4xl">Digital services</h1>
                 <p className="mb-6 max-w-prose text-muted-foreground">
-                    Fixed-price services you can request online. Open one to see
-                    exactly what is included.
+                    Services you can request online. Open one to see exactly
+                    what is included and how long it takes.
                 </p>
                 {services.length === 0 ? (
                     <p>

@@ -3,6 +3,7 @@
 namespace App\Mail;
 
 use App\Models\ServiceRequest;
+use App\Services\ServicePricing;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
@@ -24,6 +25,9 @@ class ServiceRequestOpened extends Mailable implements ShouldQueue
 
     public function content(): Content
     {
-        return new Content(markdown: 'mail.service-request-opened');
+        // The client only sees the fee while service prices are public.
+        return new Content(markdown: 'mail.service-request-opened', with: [
+            'showPrice' => app(ServicePricing::class)->isPublic(),
+        ]);
     }
 }

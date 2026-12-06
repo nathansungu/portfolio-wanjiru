@@ -35,9 +35,11 @@ export default function Requests({ requests }: { requests: ServiceRequest[] }) {
                                 <tr key={r.id} className="border-b">
                                     <td className="p-2.5">
                                         {r.serviceName}
-                                        <div className="text-muted-foreground">
-                                            {formatKes(r.priceKes)}
-                                        </div>
+                                        {r.priceKes !== null && (
+                                            <div className="text-muted-foreground">
+                                                {formatKes(r.priceKes)}
+                                            </div>
+                                        )}
                                     </td>
                                     <td className="p-2.5">{r.date}</td>
                                     <td className="p-2.5">

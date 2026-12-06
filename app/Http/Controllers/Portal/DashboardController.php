@@ -8,6 +8,7 @@ use App\DTOs\Shop\BookData;
 use App\DTOs\Shop\OrderData;
 use App\Http\Controllers\Controller;
 use App\Models\Book;
+use App\Services\ServicePricing;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -26,6 +27,7 @@ class DashboardController extends Controller
             'library' => BookData::collect(Book::withTrashed()->ownedBy($user)->orderBy('title')->get()),
             'requests' => ServiceRequestData::collect(
                 $user->serviceRequests()->with('user')->latest()->get(),
+                withPrice: app(ServicePricing::class)->isPublic(),
             ),
         ]);
     }

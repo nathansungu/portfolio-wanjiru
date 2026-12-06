@@ -7,6 +7,7 @@ use App\DTOs\Services\ServiceRequestData;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Portal\RequestServiceRequest;
 use App\Models\Service;
+use App\Services\ServicePricing;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -23,10 +24,10 @@ class ServiceRequestController extends Controller
         return redirect()->route('services.show', $service);
     }
 
-    public function index(Request $request): Response
+    public function index(Request $request, ServicePricing $pricing): Response
     {
         return Inertia::render('portal/requests', [
-            'requests' => ServiceRequestData::collect($request->user()->serviceRequests()->with('user')->latest()->get()),
+            'requests' => ServiceRequestData::collect($request->user()->serviceRequests()->with('user')->latest()->get(), withPrice: $pricing->isPublic()),
         ]);
     }
 }

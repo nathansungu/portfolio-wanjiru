@@ -36,9 +36,16 @@ export default function ServiceShow({
                     </Link>
                 </p>
                 <h1 className="mb-2 text-4xl">{service.name}</h1>
-                <p className="mb-3 font-serif text-2xl font-semibold text-primary">
-                    {formatKes(service.priceKes)}
-                </p>
+                {service.priceKes !== null ? (
+                    <p className="mb-3 font-serif text-2xl font-semibold text-primary">
+                        {formatKes(service.priceKes)}
+                    </p>
+                ) : (
+                    <p className="mb-3 text-muted-foreground">
+                        The fee depends on the size of the job. I confirm it
+                        with you before any work starts.
+                    </p>
+                )}
                 <p className="mb-8 max-w-prose">{service.description}</p>
 
                 <div className="grid gap-8 md:grid-cols-2">

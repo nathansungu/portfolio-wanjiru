@@ -15,6 +15,7 @@ use App\Models\Post;
 use App\Models\Service;
 use App\Models\Testimonial;
 use App\Services\AvailabilityService;
+use App\Services\ServicePricing;
 use App\Support\StructuredData;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -33,7 +34,7 @@ class HomeController extends Controller
         return ['lead' => $about->lead, 'photoUrl' => $about->photoUrl, 'photoSrcSet' => $about->photoSrcSet, 'bannerUrl' => $about->bannerUrl, 'bannerSrcSet' => $about->bannerSrcSet, 'steps' => config('about.steps'), 'stats' => $about->stats, 'credentials' => $about->credentials];
     }
 
-    public function __invoke(Request $request, AvailabilityService $availability): Response|RedirectResponse
+    public function __invoke(Request $request, AvailabilityService $availability, ServicePricing $pricing): Response|RedirectResponse
     {
         // Signed-in users go straight to their own area: the landing page is for visitors.
         // "View site" (?preview=public) is the exception, so the owner can see what visitors see.
@@ -49,7 +50,7 @@ class HomeController extends Controller
                 fn (TestimonialData $t) => $t->toArray(),
                 TestimonialData::collect(Testimonial::published()->ordered()->limit(Testimonial::HOME_LIMIT)->get()),
             ),
-            'services' => ServiceData::collect(Service::published()->ordered()->limit(3)->get()),
+            'services' => ServiceData::collect(Service::published()->ordered()->limit(3)->get(), withPrice: $pricing->isPublic()),
             // One featured toolkit at most: the home page sells consultations, the shop has its own page.
             'featuredBook' => ($book = Book::published()->latest('id')->first()) ? BookData::fromModel($book) : null,
             'posts' => PostData::collect(Post::published()->newest()->limit(6)->get()),

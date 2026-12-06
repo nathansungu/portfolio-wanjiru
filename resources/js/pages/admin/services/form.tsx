@@ -11,7 +11,7 @@ export default function ServiceForm({ service }: { service: Service | null }) {
     const form = useForm({
         name: service?.name ?? '',
         description: service?.description ?? '',
-        price_kes: service ? String(service.priceKes) : '',
+        price_kes: service ? String(service.priceKes ?? '') : '',
         turnaround: service?.turnaround ?? '',
         // One inclusion per line in the UI; sent as a list.
         inclusions: service?.inclusions.join('\n') ?? '',

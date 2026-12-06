@@ -3,7 +3,8 @@ export type Service = {
     slug: string;
     name: string;
     description: string;
-    priceKes: number;
+    /** null when the owner hides prices from visitors and clients. */
+    priceKes: number | null;
     turnaround: string;
     inclusions: string[];
     published: boolean;
@@ -18,7 +19,8 @@ export type RequestStatus =
 export type ServiceRequest = {
     id: number;
     serviceName: string;
-    priceKes: number;
+    /** null when the owner hides prices from clients. */
+    priceKes: number | null;
     clientName: string;
     clientEmail: string;
     notes: string | null;

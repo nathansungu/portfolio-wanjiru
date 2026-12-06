@@ -9,7 +9,8 @@ final readonly class ServiceRequestData
     public function __construct(
         public int $id,
         public string $serviceName,
-        public int $priceKes,
+        /** null when prices are hidden from clients (ServicePricing). */
+        public ?int $priceKes,
         public string $clientName,
         public string $clientEmail,
         public ?string $notes,
@@ -19,12 +20,12 @@ final readonly class ServiceRequestData
         public bool $addedByOwner,
     ) {}
 
-    public static function fromModel(ServiceRequest $r): self
+    public static function fromModel(ServiceRequest $r, bool $withPrice = true): self
     {
         return new self(
             $r->id,
             $r->service_name,
-            $r->price_kes,
+            $withPrice ? $r->price_kes : null,
             $r->user->name,
             $r->user->email,
             $r->notes,
@@ -39,11 +40,11 @@ final readonly class ServiceRequestData
      * @param  iterable<ServiceRequest>  $requests
      * @return list<self>
      */
-    public static function collect(iterable $requests): array
+    public static function collect(iterable $requests, bool $withPrice = true): array
     {
         $out = [];
         foreach ($requests as $r) {
-            $out[] = self::fromModel($r);
+            $out[] = self::fromModel($r, $withPrice);
         }
 
         return $out;
