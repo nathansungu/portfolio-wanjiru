@@ -2,6 +2,7 @@
 
 use App\Mail\ContactMessageReceived;
 use App\Models\ContactMessage;
+use App\Models\Service;
 use App\Models\User;
 use Illuminate\Support\Facades\Mail;
 
@@ -44,4 +45,31 @@ test('contact form is rate limited', function () {
     }
 
     $this->post(route('contact.store'), $payload)->assertStatus(429);
+});
+
+test('an expertise page lists its related published services in config order, plus the other areas', function () {
+    $health = Service::factory()->create(['slug' => 'tax-health']);
+    $return = Service::factory()->create(['slug' => 'tax-return']);
+    Service::factory()->create(['slug' => 'bookkeeping']);
+    config(['expertise.tax.services' => ['tax-return', 'tax-health', 'missing']]);
+
+    $this->get(route('expertise.show', 'tax'))->assertInertia(fn ($p) => $p
+        ->component('public/expertise/show')
+        ->has('services', 2)
+        ->where('services.0.id', $return->id)
+        ->where('services.1.id', $health->id)
+        ->where('services.0.priceKes', null)
+        ->has('others', count(config('expertise')) - 1)
+        ->where('others', fn ($others) => collect($others)->pluck('slug')->doesntContain('tax'))
+        ->has('banner'));
+
+    $health->update(['is_published' => false]);
+    $this->get(route('expertise.show', 'tax'))->assertInertia(fn ($p) => $p->has('services', 1));
+});
+
+test('the expertise index carries the how-it-works steps and banner', function () {
+    $this->get(route('expertise.index'))->assertInertia(fn ($p) => $p
+        ->has('expertise', count(config('expertise')))
+        ->where('steps', config('about.steps'))
+        ->where('banner.url', null));
 });

@@ -17,6 +17,8 @@ return [
         ],
         'skills' => ['IFRS for SMEs', 'ISA audit methodology', 'Internal controls', 'Donor compliance', 'Audit committees'],
         'offer' => ['Annual statutory audit', 'Agreed-upon procedures', 'Donor grant audits', 'Management letters with practical fixes'],
+        // Related services (slugs) shown on the area's page; unknown or unpublished ones are skipped.
+        'services' => ['audit-ready'],
     ],
 
     'tax' => [
@@ -30,6 +32,8 @@ return [
         ],
         'skills' => ['Income tax', 'VAT', 'Transfer pricing basics', 'KRA iTax', 'Tax disputes'],
         'offer' => ['Annual returns filing', 'Tax health checks', 'Objection and appeal support', 'Tax planning for founders'],
+        // Related services (slugs) shown on the area's page; unknown or unpublished ones are skipped.
+        'services' => ['tax-return', 'tax-health'],
     ],
 
     'advisory' => [
@@ -43,6 +47,8 @@ return [
         ],
         'skills' => ['Financial modelling', 'Budgeting', 'Cash-flow forecasting', 'Valuation', 'Business planning'],
         'offer' => ['Monthly advisory retainer', 'Investor-ready financial models', 'Budget and forecast builds', 'Business valuation'],
+        // Related services (slugs) shown on the area's page; unknown or unpublished ones are skipped.
+        'services' => ['budget-model', 'bookkeeping'],
     ],
 
     'risk' => [
@@ -56,6 +62,8 @@ return [
         ],
         'skills' => ['Fraud risk', 'Process mapping', 'Policy writing', 'Compliance reviews', 'Training'],
         'offer' => ['Controls assessment', 'Fraud risk review', 'Finance policy manuals', 'Staff training workshops'],
+        // Related services (slugs) shown on the area's page; unknown or unpublished ones are skipped.
+        'services' => ['audit-ready', 'tax-health'],
     ],
 
 ];

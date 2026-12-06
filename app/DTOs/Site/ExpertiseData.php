@@ -46,6 +46,16 @@ final readonly class ExpertiseData
             ->all();
     }
 
+    /**
+     * Slugs of the services listed under this area (config only, not sent to React).
+     *
+     * @return list<string>
+     */
+    public static function serviceSlugs(string $slug): array
+    {
+        return config("expertise.{$slug}.services", []);
+    }
+
     public static function find(string $slug): ?self
     {
         $item = config("expertise.{$slug}");
