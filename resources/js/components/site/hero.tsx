@@ -27,7 +27,10 @@ export function Hero({
     const badge = stats[0];
 
     return (
-        <section className="relative isolate overflow-x-clip py-12 md:flex md:min-h-[calc(100svh-4.5rem)] md:items-center md:py-16">
+        // From md up the hero fills the screen below the 60px header (3.75rem),
+        // and the photo is sized so it and its floating cards fit on a laptop
+        // without scrolling. Phones keep the stacked layout.
+        <section className="relative isolate overflow-x-clip py-12 md:flex md:min-h-[calc(100svh-3.75rem)] md:items-center md:py-8">
             <Backdrop />
 
             <Container>
@@ -39,7 +42,7 @@ export function Hero({
                             </Eyebrow>
                         </div>
                         <h1
-                            className="hero-rise mb-4 text-4xl text-balance md:text-6xl"
+                            className="hero-rise mb-4 text-4xl text-balance md:text-5xl lg:text-6xl"
                             style={order(1)}
                         >
                             Clear numbers.{' '}
@@ -56,7 +59,7 @@ export function Hero({
                             clean books and plan with confidence.
                         </p>
                         <div
-                            className="hero-rise mb-8 flex flex-col gap-3 sm:flex-row"
+                            className="hero-rise mb-8 flex flex-col gap-3 sm:flex-row md:mb-6"
                             style={order(3)}
                         >
                             <Button asChild variant="brand" size="lg">
@@ -85,7 +88,13 @@ export function Hero({
                         </ul>
                     </div>
 
-                    <div className="relative mx-auto w-full max-w-72 sm:max-w-80 md:max-w-none md:pr-6">
+                    {/*
+                     * md+: the 5:6 photo is as wide as the column, or as wide as
+                     * the screen height allows, whichever is smaller. 10.5rem is
+                     * the header, the hero padding and the cards' overhang; the
+                     * extra 1.5rem is the md:pr-6 beside the photo.
+                     */}
+                    <div className="relative mx-auto w-full max-w-72 sm:max-w-80 md:w-[min(100%,calc((100svh-10.5rem)*5/6+1.5rem))] md:max-w-none md:pr-6">
                         {/* Offset brand block behind the photo; it settles into place on load. */}
                         <div
                             aria-hidden
