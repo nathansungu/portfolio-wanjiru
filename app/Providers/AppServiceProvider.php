@@ -47,14 +47,12 @@ class AppServiceProvider extends ServiceProvider
             app()->isProduction(),
         );
 
-        Password::defaults(fn (): ?Password => app()->isProduction()
-            ? Password::min(12)
-                ->mixedCase()
-                ->letters()
-                ->numbers()
-                ->symbols()
-                ->uncompromised()
-            : null,
+        // At least 6 characters, no composition rules. In production the password is also
+        // checked against known data breaches (Have I Been Pwned), which rejects "123456" and co.
+        // Every sign-in also needs the emailed one-time code.
+        Password::defaults(fn (): Password => app()->isProduction()
+            ? Password::min(6)->uncompromised()
+            : Password::min(6),
         );
     }
 }
