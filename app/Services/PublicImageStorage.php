@@ -2,31 +2,56 @@
 
 namespace App\Services;
 
-use GdImage;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 /**
- * Public images (portrait, book covers) live on the `public` disk (run `php artisan storage:link`).
- * Every upload also gets WebP copies at a few widths, served through `srcset` so phones
- * download a small file instead of the full-size original.
+ * Public images (portrait, book covers, post covers) live on the `public` disk
+ * (run `php artisan storage:link`). Any photo is accepted: ImageProcessor turns it
+ * upright, strips metadata and crops it to this image's shape, then we save a JPEG
+ * master plus WebP copies at a few widths for `srcset`. The upload itself is not kept.
  */
 abstract class PublicImageStorage
 {
     private const DISK = 'public';
 
-    /** Folder on the public disk, e.g. "profile". */
-    abstract protected function directory(): string;
-
     /** @var list<int> */
     public const WIDTHS = [320, 640, 960];
 
+    public function __construct(protected ImageProcessor $processor) {}
+
+    /** Folder on the public disk, e.g. "profile". */
+    abstract protected function directory(): string;
+
+    /** Width ÷ height the image is cropped to; matches how the site displays it. */
+    abstract public function ratio(): float;
+
+    /** Below this width the image is accepted but may look soft. */
+    abstract public function recommendedWidth(): int;
+
+    protected function masterWidth(): int
+    {
+        return 1200;
+    }
+
     public function store(UploadedFile $file): string
     {
-        $path = $file->store($this->directory(), self::DISK);
-        $this->makeVariants($path);
+        return $this->write((string) $file->getRealPath());
+    }
 
-        return $path;
+    /** Re-crops an already stored image into a new path and deletes the old files. */
+    public function reprocess(string $path): ?string
+    {
+        $disk = Storage::disk(self::DISK);
+        if (! $disk->exists($path)) {
+            return null;
+        }
+
+        $new = $this->write($disk->path($path));
+        $this->delete($path);
+
+        return $new;
     }
 
     public function delete(?string $path): void
@@ -59,47 +84,22 @@ abstract class PublicImageStorage
         return $parts ? implode(', ', $parts) : null;
     }
 
-    /** Writes the WebP copies; never upscales. Safe to re-run. */
-    public function makeVariants(string $path): void
+    private function write(string $source): string
     {
+        $rendered = $this->processor->render($source, $this->ratio(), $this->masterWidth(), self::WIDTHS);
+
         $disk = Storage::disk(self::DISK);
-        $source = $this->load($disk->path($path));
-        if (! $source) {
-            return;
+        $path = $this->directory().'/'.Str::random(40).'.jpg';
+        $disk->put($path, $rendered['master']);
+        foreach ($rendered['variants'] as $width => $bytes) {
+            $disk->put($this->variantPath($path, $width), $bytes);
         }
 
-        $width = imagesx($source);
-        $height = imagesy($source);
-
-        foreach (self::WIDTHS as $w) {
-            if ($w > $width && $w !== self::WIDTHS[0]) {
-                continue;
-            }
-            $target = min($w, $width);
-            $resized = imagescale($source, $target, (int) round($height * $target / $width), IMG_BICUBIC);
-            if ($resized === false) {
-                continue;
-            }
-            ob_start();
-            imagewebp($resized, null, 80);
-            $disk->put($this->variantPath($path, $w), (string) ob_get_clean());
-        }
+        return $path;
     }
 
     private function variantPath(string $path, int $width): string
     {
         return preg_replace('/\.[^.\/]+$/', '', $path)."-{$width}.webp";
-    }
-
-    private function load(string $file): ?GdImage
-    {
-        $image = match (@exif_imagetype($file) ?: (getimagesize($file)[2] ?? null)) {
-            IMAGETYPE_JPEG => @imagecreatefromjpeg($file),
-            IMAGETYPE_PNG => @imagecreatefrompng($file),
-            IMAGETYPE_WEBP => @imagecreatefromwebp($file),
-            default => false,
-        };
-
-        return $image ?: null;
     }
 }

@@ -67,8 +67,8 @@ test('only real small-enough images are accepted', function () {
     foreach ([
         UploadedFile::fake()->create('x.svg', 10, 'image/svg+xml'),
         UploadedFile::fake()->create('x.pdf', 10, 'application/pdf'),
-        UploadedFile::fake()->image('big.jpg', 400, 400)->size(5000),
-        UploadedFile::fake()->image('tiny.jpg', 50, 50),
+        UploadedFile::fake()->createWithContent('x.png', 'not a png'),
+        UploadedFile::fake()->image('big.jpg', 400, 400)->size(16000),
     ] as $file) {
         $this->actingAs($this->owner)->post(route('admin.about.update'), aboutPayload(['photo' => $file]))->assertSessionHasErrors('photo');
     }

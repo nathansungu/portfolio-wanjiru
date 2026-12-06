@@ -1,10 +1,13 @@
 import { Head, Link, useForm } from '@inertiajs/react';
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ImageHint } from '@/components/admin/image-hint';
 import { BookCover } from '@/components/site/book-cover';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import type { PreparedImage } from '@/lib/prepare-image';
+import { IMAGE_ACCEPT, IMAGE_HELP, prepareImage } from '@/lib/prepare-image';
 import { index, store, update } from '@/routes/admin/books';
 import type { Book } from '@/types/shop';
 
@@ -40,11 +43,15 @@ export default function BookForm({
     });
 
     const coverInput = useRef<HTMLInputElement>(null);
+    const [picked, setPicked] = useState<PreparedImage | null>(null);
 
     // Preview: the newly picked file, else the saved cover unless it is being removed.
     const pickedUrl = useMemo(
-        () => (form.data.cover ? URL.createObjectURL(form.data.cover) : null),
-        [form.data.cover],
+        () =>
+            form.data.cover && picked?.previewable !== false
+                ? URL.createObjectURL(form.data.cover)
+                : null,
+        [form.data.cover, picked],
     );
     useEffect(
         () => () => {
@@ -54,7 +61,10 @@ export default function BookForm({
         },
         [pickedUrl],
     );
-    const savedUrl = form.data.remove_cover ? null : (book?.coverUrl ?? null);
+    const savedUrl =
+        form.data.remove_cover || form.data.cover
+            ? null
+            : (book?.coverUrl ?? null);
     const previewUrl = pickedUrl ?? savedUrl;
 
     const errors = form.errors as Record<string, string>;
@@ -222,21 +232,32 @@ export default function BookForm({
                                 ref={coverInput}
                                 id="cover"
                                 type="file"
-                                accept="image/jpeg,image/png,image/webp"
-                                onChange={(e) => {
+                                accept={IMAGE_ACCEPT}
+                                onChange={async (e) => {
+                                    const file = e.target.files?.[0];
+                                    const prepared = file
+                                        ? await prepareImage(file, {
+                                              ratio: 3 / 4,
+                                              recommendedWidth: 600,
+                                          })
+                                        : null;
+                                    setPicked(prepared);
                                     form.setData((d) => ({
                                         ...d,
-                                        cover: e.target.files?.[0] ?? null,
+                                        cover: prepared?.file ?? null,
                                         remove_cover: false,
                                     }));
                                 }}
                             />
                             <p className="text-sm text-muted-foreground">
-                                JPG, PNG or WebP, up to 4 MB. Portrait 3:4 works
-                                best (e.g. 900 × 1200 px). Without an image, the
-                                shop shows the drawn cover.
+                                {IMAGE_HELP} It is cropped to a 3:4 portrait.
+                                Without an image, the shop shows the drawn
+                                cover.
                             </p>
-                            {(pickedUrl || savedUrl) && (
+                            <ImageHint
+                                image={form.data.cover ? picked : null}
+                            />
+                            {(form.data.cover || savedUrl) && (
                                 <div>
                                     <Button
                                         type="button"
@@ -246,6 +267,7 @@ export default function BookForm({
                                             if (coverInput.current) {
                                                 coverInput.current.value = '';
                                             }
+                                            setPicked(null);
                                             form.setData((d) => ({
                                                 ...d,
                                                 cover: null,

@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Admin;
 
 use App\DTOs\Blog\SavePostData;
+use App\Rules\UploadableImage;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Validator;
@@ -24,7 +25,7 @@ class SavePostRequest extends FormRequest
             'category' => ['required', 'string', 'max:40'],
             'body' => ['required', 'string', 'max:200000'],
             'publish' => ['required', 'boolean'],
-            'cover' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096', 'dimensions:min_width=600,min_height=315'],
+            'cover' => UploadableImage::rules(),
             'remove_cover' => ['sometimes', 'boolean'],
         ];
     }
@@ -62,11 +63,6 @@ class SavePostRequest extends FormRequest
     /** @return array<string, string> */
     public function messages(): array
     {
-        return [
-            'cover.image' => 'The cover must be a JPG, PNG or WebP image.',
-            'cover.mimes' => 'The cover must be a JPG, PNG or WebP image.',
-            'cover.max' => 'The cover must be 4 MB or smaller.',
-            'cover.dimensions' => 'The cover must be at least 600 × 315 pixels (1200 × 630 is ideal).',
-        ];
+        return UploadableImage::messages('cover', 'cover');
     }
 }

@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Admin;
 
 use App\DTOs\Site\SaveAboutData;
+use App\Rules\UploadableImage;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -26,7 +27,7 @@ class SaveAboutRequest extends FormRequest
             'stats' => ['nullable', 'array', 'max:4'],
             'stats.*.value' => ['required', 'string', 'max:12'],
             'stats.*.label' => ['required', 'string', 'max:40'],
-            'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096', 'dimensions:min_width=200,min_height=200'],
+            'photo' => UploadableImage::rules(),
         ];
     }
 
@@ -44,5 +45,11 @@ class SaveAboutRequest extends FormRequest
             )) : null,
             photo: $this->file('photo'),
         );
+    }
+
+    /** @return array<string, string> */
+    public function messages(): array
+    {
+        return UploadableImage::messages('photo', 'photo');
     }
 }

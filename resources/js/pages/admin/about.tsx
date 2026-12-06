@@ -1,9 +1,13 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
+import { useState } from 'react';
+import { ImageHint } from '@/components/admin/image-hint';
 import InputError from '@/components/input-error';
 import { Portrait } from '@/components/site/portrait';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import type { PreparedImage } from '@/lib/prepare-image';
+import { IMAGE_ACCEPT, IMAGE_HELP, prepareImage } from '@/lib/prepare-image';
 import { destroy } from '@/routes/admin/about/photo';
 import { update as updateAbout } from '@/routes/admin/about';
 import { index as testimonialsIndex } from '@/routes/admin/testimonials';
@@ -31,6 +35,7 @@ export default function AdminAbout({ about }: { about: AboutForm }) {
         stats: about.stats.map((s) => `${s.value} | ${s.label}`).join('\n'),
         photo: null,
     });
+    const [picked, setPicked] = useState<PreparedImage | null>(null);
     const errors = form.errors as Record<string, string>;
     const credentialError = Object.entries(errors).find(([k]) =>
         k.startsWith('credentials'),
@@ -63,7 +68,10 @@ export default function AdminAbout({ about }: { about: AboutForm }) {
         form.post(updateAbout().url, {
             forceFormData: true,
             preserveScroll: true,
-            onSuccess: () => form.setData('photo', null),
+            onSuccess: () => {
+                form.setData('photo', null);
+                setPicked(null);
+            },
         });
     };
 
@@ -85,17 +93,23 @@ export default function AdminAbout({ about }: { about: AboutForm }) {
                         <Input
                             id="photo"
                             type="file"
-                            accept="image/jpeg,image/png,image/webp"
-                            onChange={(e) =>
-                                form.setData(
-                                    'photo',
-                                    e.target.files?.[0] ?? null,
-                                )
-                            }
+                            accept={IMAGE_ACCEPT}
+                            onChange={async (e) => {
+                                const file = e.target.files?.[0];
+                                const prepared = file
+                                    ? await prepareImage(file, {
+                                          ratio: 5 / 6,
+                                          recommendedWidth: 600,
+                                      })
+                                    : null;
+                                setPicked(prepared);
+                                form.setData('photo', prepared?.file ?? null);
+                            }}
                         />
                         <p className="text-sm text-muted-foreground">
-                            JPG, PNG or WebP, at least 200×200, up to 4 MB.
+                            {IMAGE_HELP} It is cropped to a 5:6 portrait.
                         </p>
+                        <ImageHint image={form.data.photo ? picked : null} />
                         <InputError message={errors.photo} />
                         {about.photoUrl && (
                             <Button

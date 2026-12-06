@@ -1,10 +1,13 @@
 import { Head, Link, useForm } from '@inertiajs/react';
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { ImageHint } from '@/components/admin/image-hint';
 import { RichTextEditor } from '@/components/admin/rich-text-editor';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import type { PreparedImage } from '@/lib/prepare-image';
+import { IMAGE_ACCEPT, IMAGE_HELP, prepareImage } from '@/lib/prepare-image';
 import { index, store, update } from '@/routes/admin/posts';
 import type { Post } from '@/types/blog';
 
@@ -31,9 +34,13 @@ export default function PostForm({
         remove_cover: false,
     });
 
+    const [pickedImage, setPickedImage] = useState<PreparedImage | null>(null);
     const picked = useMemo(
-        () => (form.data.cover ? URL.createObjectURL(form.data.cover) : null),
-        [form.data.cover],
+        () =>
+            form.data.cover && pickedImage?.previewable !== false
+                ? URL.createObjectURL(form.data.cover)
+                : null,
+        [form.data.cover, pickedImage],
     );
     useEffect(
         () => () => {
@@ -44,7 +51,10 @@ export default function PostForm({
         [picked],
     );
     const preview =
-        picked ?? (form.data.remove_cover ? null : (post?.coverUrl ?? null));
+        picked ??
+        (form.data.remove_cover || form.data.cover
+            ? null
+            : (post?.coverUrl ?? null));
 
     const save = (publish: boolean) => {
         // Files need multipart, which PHP only parses on POST: updates spoof PUT.
@@ -124,20 +134,29 @@ export default function PostForm({
                     <Input
                         id="cover"
                         type="file"
-                        accept="image/jpeg,image/png,image/webp"
-                        onChange={(e) =>
+                        accept={IMAGE_ACCEPT}
+                        onChange={async (e) => {
+                            const file = e.target.files?.[0];
+                            const prepared = file
+                                ? await prepareImage(file, {
+                                      ratio: 1200 / 630,
+                                      recommendedWidth: 1200,
+                                  })
+                                : null;
+                            setPickedImage(prepared);
                             form.setData((d) => ({
                                 ...d,
-                                cover: e.target.files?.[0] ?? null,
+                                cover: prepared?.file ?? null,
                                 remove_cover: false,
-                            }))
-                        }
+                            }));
+                        }}
                     />
                     <p className="text-sm text-muted-foreground">
-                        JPG, PNG or WebP, up to 4 MB. 1200 × 630 px is ideal: it
-                        is also the picture shown when the post is shared on
-                        WhatsApp or LinkedIn.
+                        {IMAGE_HELP} It is cropped to 1200 × 630, which is also
+                        the picture shown when the post is shared on WhatsApp or
+                        LinkedIn.
                     </p>
+                    <ImageHint image={form.data.cover ? pickedImage : null} />
                     {post?.coverUrl && !form.data.cover && (
                         <label className="flex items-center gap-2 text-sm">
                             <input

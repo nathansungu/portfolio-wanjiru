@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Admin;
 
 use App\DTOs\Shop\SaveBookData;
+use App\Rules\UploadableImage;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -28,8 +29,8 @@ class SaveBookRequest extends FormRequest
             'inclusions.*' => ['required', 'string', 'max:160'],
             'is_published' => ['required', 'boolean'],
             'file' => ['nullable', 'file', 'mimes:pdf', 'max:51200'],
-            // Raster only (no SVG: it can carry scripts). Portrait 3:4 looks best.
-            'cover' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096', 'dimensions:min_width=300,min_height=400'],
+            // Any photo; it is cropped to 3:4 on save (no SVG: it can carry scripts).
+            'cover' => UploadableImage::rules(),
             'remove_cover' => ['sometimes', 'boolean'],
         ];
     }
@@ -54,11 +55,6 @@ class SaveBookRequest extends FormRequest
 
     public function messages(): array
     {
-        return [
-            'cover.image' => 'The cover must be a JPG, PNG or WebP image.',
-            'cover.mimes' => 'The cover must be a JPG, PNG or WebP image.',
-            'cover.max' => 'The cover must be 4 MB or smaller.',
-            'cover.dimensions' => 'The cover must be at least 300 × 400 pixels.',
-        ];
+        return UploadableImage::messages('cover', 'cover');
     }
 }

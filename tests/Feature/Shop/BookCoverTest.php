@@ -59,16 +59,38 @@ test('replacing a cover deletes the old file and removing it falls back to the d
     $this->get(route('shop.show', $book->slug))->assertInertia(fn ($p) => $p->where('book.coverUrl', null)->where('book.coverColor', $book->cover_color));
 });
 
-test('cover validation rejects svg, non-images, oversized and tiny files', function (UploadedFile $file) {
+test('cover validation rejects svg, non-images, unreadable and oversized files', function (UploadedFile $file) {
     $this->actingAs($this->owner)->post(route('admin.books.store'), coverPayload(['cover' => $file]))->assertSessionHasErrors('cover');
 
     expect(Book::count())->toBe(0);
 })->with([
     'svg' => fn () => UploadedFile::fake()->create('x.svg', 10, 'image/svg+xml'),
     'pdf' => fn () => UploadedFile::fake()->create('x.pdf', 10, 'application/pdf'),
-    'too big' => fn () => UploadedFile::fake()->image('big.jpg', 900, 1200)->size(5000),
-    'too small' => fn () => UploadedFile::fake()->image('tiny.jpg', 100, 100),
+    'not really an image' => fn () => UploadedFile::fake()->createWithContent('x.jpg', 'definitely not a jpeg'),
+    'too big' => fn () => UploadedFile::fake()->image('big.jpg', 900, 1200)->size(16000),
 ]);
+
+test('any size or shape is accepted and cropped to a 3:4 jpeg, never upscaled', function () {
+    $this->actingAs($this->owner)
+        ->post(route('admin.books.store'), coverPayload(['cover' => UploadedFile::fake()->image('wide.png', 2000, 1000)]))
+        ->assertSessionHasNoErrors();
+
+    $path = Book::firstOrFail()->cover_path;
+    expect($path)->toEndWith('.jpg');
+    [$w, $h, $type] = getimagesizefromstring(Storage::disk('public')->get($path));
+    expect([$w, $h, $type])->toBe([750, 1000, IMAGETYPE_JPEG]);
+
+    $base = preg_replace('/\.jpg$/', '', $path);
+    expect(getimagesizefromstring(Storage::disk('public')->get("{$base}-320.webp"))[0])->toBe(320);
+    expect(getimagesizefromstring(Storage::disk('public')->get("{$base}-640.webp"))[0])->toBe(640);
+    Storage::disk('public')->assertMissing("{$base}-960.webp"); // wider than the crop
+
+    // A tiny image is fine too (the form warns that it may look blurry).
+    $this->actingAs($this->owner)
+        ->post(route('admin.books.update', Book::firstOrFail()), coverPayload(['cover' => UploadedFile::fake()->image('tiny.gif', 90, 120)]))
+        ->assertSessionHasNoErrors();
+    expect(getimagesizefromstring(Storage::disk('public')->get(Book::firstOrFail()->cover_path))[0])->toBe(90);
+});
 
 test('clients cannot upload covers', function () {
     $book = Book::factory()->create();
@@ -79,4 +101,16 @@ test('clients cannot upload covers', function () {
 
     expect($book->fresh()->cover_path)->toBeNull();
     expect(Storage::disk('public')->allFiles())->toBeEmpty();
+});
+
+test('photos:variants re-crops covers uploaded before cropping existed', function () {
+    Storage::disk('public')->put('covers/old.png', UploadedFile::fake()->image('old.png', 1000, 1000)->getContent());
+    $book = Book::factory()->create(['cover_path' => 'covers/old.png']);
+
+    $this->artisan('photos:variants')->assertSuccessful();
+
+    $path = $book->fresh()->cover_path;
+    expect($path)->toStartWith('covers/')->toEndWith('.jpg');
+    Storage::disk('public')->assertMissing('covers/old.png');
+    expect(array_slice(getimagesizefromstring(Storage::disk('public')->get($path)), 0, 2))->toBe([750, 1000]);
 });
