@@ -52,7 +52,14 @@ return [
     |
     */
 
-    'url' => env('APP_URL', 'http://localhost'),
+    // Always absolute with a scheme. A bare host ("example.co.ke") is parsed as a
+    // *path*, which made Wayfinder prefix every generated link with "/example.co.ke"
+    // and broke links in queued emails, so assume https when the scheme is missing.
+    'url' => (static function (string $url): string {
+        $url = rtrim(trim($url), '/');
+
+        return preg_match('#^https?://#i', $url) ? $url : 'https://'.ltrim($url, '/');
+    })((string) env('APP_URL', 'http://localhost')),
 
     /*
     |--------------------------------------------------------------------------
