@@ -9,7 +9,7 @@ const GAP = 16;
 const INTERVAL_MS = 4000;
 
 /**
- * Horizontally scrolling "Latest insights". Auto-advances unless the visitor
+ * Horizontally scrolling "Latest blogs". Auto-advances unless the visitor
  * interacts, hovers, pauses it, or prefers reduced motion.
  */
 export function InsightsCarousel({ posts }: { posts: Post[] }) {
@@ -94,7 +94,7 @@ export function InsightsCarousel({ posts }: { posts: Post[] }) {
     return (
         <div>
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-                <h2 className="text-3xl">Latest insights</h2>
+                <h2 className="text-3xl">Latest blogs</h2>
                 {posts.length > 1 && (
                     <div className="flex gap-2">
                         <Button
@@ -164,7 +164,7 @@ export function InsightsCarousel({ posts }: { posts: Post[] }) {
 
             <p className="mt-2">
                 <Link href={index()} className="text-brand-strong underline">
-                    See all insights →
+                    See all blogs →
                 </Link>
             </p>
         </div>

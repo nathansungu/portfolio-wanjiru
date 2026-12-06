@@ -8,7 +8,7 @@ export default function BlogIndex({ posts }: { posts: Post[] }) {
         <>
             <Seo />
             <Section>
-                <h1 className="mb-2 text-4xl">Insights</h1>
+                <h1 className="mb-2 text-4xl">Blogs</h1>
                 <p className="mb-6 max-w-prose text-muted-foreground">
                     Practical notes on tax, audit and financial planning for
                     Kenyan businesses.

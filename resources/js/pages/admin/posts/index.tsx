@@ -18,9 +18,9 @@ const COLUMNS = 4;
 export default function AdminPosts({ posts }: { posts: Post[] }) {
     return (
         <>
-            <Head title="Blog" />
+            <Head title="Blogs" />
             <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-                <h1 className="text-3xl">Blog</h1>
+                <h1 className="text-3xl">Blogs</h1>
                 <Button asChild>
                     <Link href={create()}>
                         <Plus /> Write a new post

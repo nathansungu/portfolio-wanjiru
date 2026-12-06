@@ -19,7 +19,7 @@ export const site = {
 export type PublicNavItem = { title: string; href: string };
 
 /**
- * Only pages that exist are listed. Services, Shop and Insights are appended
+ * Only pages that exist are listed. Services, Shop and Blogs are appended
  * as their steps are built.
  */
 export const publicNav: PublicNavItem[] = [
@@ -27,6 +27,6 @@ export const publicNav: PublicNavItem[] = [
     { title: 'About', href: '/about' },
     { title: 'Expertise', href: '/expertise' },
     { title: 'Services', href: '/services' },
-    { title: 'Insights', href: '/blog' },
+    { title: 'Blogs', href: '/blog' },
     { title: 'Contact', href: '/contact' },
 ];
