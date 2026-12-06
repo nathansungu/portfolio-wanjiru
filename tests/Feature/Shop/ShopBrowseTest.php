@@ -2,6 +2,7 @@
 
 use App\Models\Book;
 use App\Models\User;
+use App\Services\AvailabilityService;
 use Database\Seeders\BookSeeder;
 
 test('the shop lists only published books and their categories', function () {
@@ -63,9 +64,28 @@ test('the book seeder is idempotent', function () {
     expect(Book::count())->toBe(4);
 });
 
-test('the home page carries up to four published books', function () {
-    Book::factory()->count(6)->create();
+test('the home page features only the newest published book', function () {
+    Book::factory()->count(3)->create();
+    $newest = Book::factory()->create();
     Book::factory()->unpublished()->create();
 
-    $this->get(route('home'))->assertInertia(fn ($p) => $p->has('books', 4));
+    $this->get(route('home'))->assertInertia(fn ($p) => $p
+        ->missing('books')
+        ->where('featuredBook.id', $newest->id));
+});
+
+test('the home page has no featured book when none is published', function () {
+    Book::factory()->unpublished()->create();
+
+    $this->get(route('home'))->assertInertia(fn ($p) => $p->where('featuredBook', null));
+});
+
+test('the home page links the next free slot to that day on the booking page', function () {
+    $this->get(route('home'))->assertInertia(function ($p) {
+        $slot = app(AvailabilityService::class)->nextFreeSlot();
+
+        $slot === null
+            ? $p->where('nextSlot', null)
+            : $p->where('nextSlot', ['date' => $slot->format('Y-m-d'), 'label' => $slot->format('D j M'), 'time' => $slot->format('H:i')]);
+    });
 });

@@ -2,6 +2,7 @@
 
 namespace App\DTOs\Site;
 
+use App\Services\BannerPhotoStorage;
 use App\Services\ProfilePhotoStorage;
 use App\Services\SiteSettings;
 
@@ -23,6 +24,8 @@ final readonly class AboutData
         public array $principles,
         public ?string $photoUrl,
         public ?string $photoSrcSet = null,
+        public ?string $bannerUrl = null,
+        public ?string $bannerSrcSet = null,
     ) {}
 
     /** Owner-edited values from the database, falling back to config/about.php. */
@@ -46,6 +49,8 @@ final readonly class AboutData
             principles: config('about.principles'),
             photoUrl: app(ProfilePhotoStorage::class)->url($settings->get('profile.photo')),
             photoSrcSet: app(ProfilePhotoStorage::class)->srcset($settings->get('profile.photo')),
+            bannerUrl: app(BannerPhotoStorage::class)->url($settings->get('home.banner')),
+            bannerSrcSet: app(BannerPhotoStorage::class)->srcset($settings->get('home.banner')),
         );
     }
 

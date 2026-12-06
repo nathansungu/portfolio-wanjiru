@@ -134,6 +134,7 @@ Route::middleware(['auth', 'verified', 'two-factor', 'owner'])->prefix('admin')-
     Route::get('about', [Admin\AboutController::class, 'edit'])->name('about.edit');
     Route::post('about', [Admin\AboutController::class, 'update'])->name('about.update');
     Route::delete('about/photo', [Admin\AboutController::class, 'destroyPhoto'])->name('about.photo.destroy');
+    Route::delete('about/banner', [Admin\AboutController::class, 'destroyBanner'])->name('about.banner.destroy');
     Route::get('testimonials', [Admin\TestimonialController::class, 'index'])->name('testimonials.index');
     Route::post('testimonials', [Admin\TestimonialController::class, 'store'])->name('testimonials.store');
     Route::put('testimonials/{testimonial}', [Admin\TestimonialController::class, 'update'])->name('testimonials.update');

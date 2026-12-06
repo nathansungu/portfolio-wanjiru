@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import type { PreparedImage } from '@/lib/prepare-image';
 import { IMAGE_ACCEPT, IMAGE_HELP, prepareImage } from '@/lib/prepare-image';
+import { destroy as destroyBanner } from '@/routes/admin/about/banner';
 import { destroy } from '@/routes/admin/about/photo';
 import { update as updateAbout } from '@/routes/admin/about';
 import { index as testimonialsIndex } from '@/routes/admin/testimonials';
@@ -19,6 +20,7 @@ type AboutForm = {
     credentials: string[];
     stats: Stat[];
     photoUrl: string | null;
+    bannerUrl: string | null;
 };
 
 export default function AdminAbout({ about }: { about: AboutForm }) {
@@ -28,14 +30,19 @@ export default function AdminAbout({ about }: { about: AboutForm }) {
         credentials: string;
         stats: string;
         photo: File | null;
+        banner: File | null;
     }>({
         lead: about.lead,
         story: about.story,
         credentials: about.credentials.join('\n'),
         stats: about.stats.map((s) => `${s.value} | ${s.label}`).join('\n'),
         photo: null,
+        banner: null,
     });
     const [picked, setPicked] = useState<PreparedImage | null>(null);
+    const [pickedBanner, setPickedBanner] = useState<PreparedImage | null>(
+        null,
+    );
     const errors = form.errors as Record<string, string>;
     const credentialError = Object.entries(errors).find(([k]) =>
         k.startsWith('credentials'),
@@ -70,7 +77,9 @@ export default function AdminAbout({ about }: { about: AboutForm }) {
             preserveScroll: true,
             onSuccess: () => {
                 form.setData('photo', null);
+                form.setData('banner', null);
                 setPicked(null);
+                setPickedBanner(null);
             },
         });
     };
@@ -133,6 +142,61 @@ export default function AdminAbout({ about }: { about: AboutForm }) {
                             </Button>
                         )}
                     </div>
+                </div>
+
+                <div className="grid gap-2 border-t pt-4">
+                    <Label htmlFor="banner">Home page banner photo</Label>
+                    {about.bannerUrl && (
+                        <img
+                            src={about.bannerUrl}
+                            alt=""
+                            className="aspect-video w-full max-w-90 rounded-md border object-cover"
+                        />
+                    )}
+                    <Input
+                        id="banner"
+                        type="file"
+                        accept={IMAGE_ACCEPT}
+                        onChange={async (e) => {
+                            const file = e.target.files?.[0];
+                            const prepared = file
+                                ? await prepareImage(file, {
+                                      ratio: 16 / 9,
+                                      recommendedWidth: 1200,
+                                  })
+                                : null;
+                            setPickedBanner(prepared);
+                            form.setData('banner', prepared?.file ?? null);
+                        }}
+                    />
+                    <p className="text-sm text-muted-foreground">
+                        {IMAGE_HELP} Shown behind &ldquo;Ready to talk
+                        numbers?&rdquo; at the bottom of the home page, under a
+                        dark overlay. Cropped to 16:9 and centred, so keep the
+                        subject in the middle. A real photo of you at work works
+                        best.
+                    </p>
+                    <ImageHint image={form.data.banner ? pickedBanner : null} />
+                    <InputError message={errors.banner} />
+                    {about.bannerUrl && (
+                        <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            className="w-fit"
+                            onClick={() => {
+                                if (
+                                    window.confirm('Remove the banner photo?')
+                                ) {
+                                    router.delete(destroyBanner().url, {
+                                        preserveScroll: true,
+                                    });
+                                }
+                            }}
+                        >
+                            Remove banner photo
+                        </Button>
+                    )}
                 </div>
 
                 <div className="grid gap-2">

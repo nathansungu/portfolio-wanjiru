@@ -16,5 +16,6 @@ final readonly class SaveAboutData
         public array $credentials,
         public ?array $stats,
         public ?UploadedFile $photo,
+        public ?UploadedFile $banner = null,
     ) {}
 }

@@ -33,6 +33,13 @@ return [
         ['year' => 'Today', 'title' => '200+ clients', 'text' => 'Helping business owners keep clean books and plan with confidence.'],
     ],
 
+    // "How it works" on the home page. Draft wording for the owner to approve.
+    'steps' => [
+        ['title' => 'Book a free intro call', 'text' => 'Pick a time that suits you. Thirty minutes, online or in person, no obligation.'],
+        ['title' => 'We review your numbers', 'text' => 'I look at where you are today: your books, filings and the questions keeping you up at night.'],
+        ['title' => 'You get a clear plan', 'text' => 'A plain-language plan with fees agreed up front, so you know exactly what happens next.'],
+    ],
+
     'principles' => [
         ['title' => 'Plain language', 'text' => 'No jargon. You will always understand what I am telling you and why.'],
         ['title' => 'On time', 'text' => 'Deadlines are kept, and I tell you early if something needs more time.'],

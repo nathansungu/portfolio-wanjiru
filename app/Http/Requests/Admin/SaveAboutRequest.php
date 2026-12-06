@@ -28,6 +28,7 @@ class SaveAboutRequest extends FormRequest
             'stats.*.value' => ['required', 'string', 'max:12'],
             'stats.*.label' => ['required', 'string', 'max:40'],
             'photo' => UploadableImage::rules(),
+            'banner' => UploadableImage::rules(),
         ];
     }
 
@@ -44,12 +45,13 @@ class SaveAboutRequest extends FormRequest
                 $d['stats'],
             )) : null,
             photo: $this->file('photo'),
+            banner: $this->file('banner'),
         );
     }
 
     /** @return array<string, string> */
     public function messages(): array
     {
-        return UploadableImage::messages('photo', 'photo');
+        return [...UploadableImage::messages('photo', 'photo'), ...UploadableImage::messages('banner', 'banner photo')];
     }
 }

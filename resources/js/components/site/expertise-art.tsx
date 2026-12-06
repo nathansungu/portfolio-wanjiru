@@ -11,26 +11,30 @@ const art: Record<string, { bg: string; body: React.ReactNode }> = {
                     strokeLinecap="round"
                 />
                 <path
+                    className="art-draw"
+                    pathLength={1}
                     d="M104 28l5 5 9-10"
                     stroke="#32407A"
                     strokeWidth="4"
                     fill="none"
                 />
-                <circle
-                    cx="128"
-                    cy="62"
-                    r="22"
-                    fill="#fff"
-                    fillOpacity=".3"
-                    stroke="#E8AD90"
-                    strokeWidth="6"
-                />
-                <path
-                    d="M144 78l20 20"
-                    stroke="#E8AD90"
-                    strokeWidth="8"
-                    strokeLinecap="round"
-                />
+                <g className="art-sweep">
+                    <circle
+                        cx="128"
+                        cy="62"
+                        r="22"
+                        fill="#fff"
+                        fillOpacity=".3"
+                        stroke="#E8AD90"
+                        strokeWidth="6"
+                    />
+                    <path
+                        d="M144 78l20 20"
+                        stroke="#E8AD90"
+                        strokeWidth="8"
+                        strokeLinecap="round"
+                    />
+                </g>
             </>
         ),
     },
@@ -67,6 +71,11 @@ const art: Record<string, { bg: string; body: React.ReactNode }> = {
                                 width="12"
                                 height="12"
                                 rx="2"
+                                className={
+                                    x === 112 && y === 80
+                                        ? 'art-pop'
+                                        : undefined
+                                }
                                 fill={
                                     x === 112 && y === 80
                                         ? '#E8AD90'
@@ -83,13 +92,15 @@ const art: Record<string, { bg: string; body: React.ReactNode }> = {
         bg: '#32407A',
         body: (
             <>
-                <g fill="#DFE3F3">
+                <g fill="#DFE3F3" className="art-bars">
                     <rect x="46" y="72" width="20" height="28" rx="2" />
                     <rect x="78" y="56" width="20" height="44" rx="2" />
                     <rect x="110" y="40" width="20" height="60" rx="2" />
                     <rect x="142" y="24" width="20" height="76" rx="2" />
                 </g>
                 <path
+                    className="art-draw"
+                    pathLength={1}
                     d="M42 62l38-16 30-14 40-20"
                     stroke="#E8AD90"
                     strokeWidth="5"
@@ -113,6 +124,7 @@ const art: Record<string, { bg: string; body: React.ReactNode }> = {
                 />
                 <rect x="86" y="52" width="28" height="22" rx="3" fill="#fff" />
                 <path
+                    className="art-shackle"
                     d="M92 52v-8a8 8 0 0116 0v8"
                     stroke="#fff"
                     strokeWidth="4"

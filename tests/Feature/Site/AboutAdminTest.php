@@ -99,6 +99,7 @@ test('clients and guests cannot touch the about page', function () {
         fn ($t) => $t->get(route('admin.about.edit')),
         fn ($t) => $t->post(route('admin.about.update'), aboutPayload()),
         fn ($t) => $t->delete(route('admin.about.photo.destroy')),
+        fn ($t) => $t->delete(route('admin.about.banner.destroy')),
     ];
 
     foreach ($calls as $call) {
@@ -158,4 +159,42 @@ test('profile photo uploads get responsive webp copies that are removed with it'
 
     $this->delete(route('admin.about.photo.destroy'));
     Storage::disk('public')->assertMissing("{$base}-640.webp");
+});
+
+test('the home banner photo is cropped to 16:9, shown behind the home call to action and removable', function () {
+    $this->actingAs($this->owner)->post(route('admin.about.update'), aboutPayload([
+        'banner' => UploadedFile::fake()->image('desk.jpg', 2400, 1600),
+    ]))->assertSessionHasNoErrors();
+
+    $path = SiteSetting::find('home.banner')->value;
+    expect($path)->toStartWith('banner/');
+    [$w, $h] = getimagesizefromstring(Storage::disk('public')->get($path));
+    expect($w)->toBe(1600)->and(round($w / $h, 2))->toBe(round(16 / 9, 2));
+    Storage::disk('public')->assertExists(preg_replace('/\.jpg$/', '-960.webp', $path));
+
+    // Saving text alone keeps it; the profile photo is untouched.
+    $this->post(route('admin.about.update'), aboutPayload());
+    expect(SiteSetting::find('home.banner')->value)->toBe($path)
+        ->and(SiteSetting::find('profile.photo'))->toBeNull();
+
+    auth()->logout();
+    $this->get(route('home'))->assertInertia(fn ($p) => $p
+        ->where('about.bannerUrl', Storage::disk('public')->url($path))
+        ->where('about.bannerSrcSet', fn ($s) => str_contains($s, '-960.webp 960w')));
+
+    $this->actingAs($this->owner)->delete(route('admin.about.banner.destroy'))->assertRedirect();
+    Storage::disk('public')->assertMissing($path);
+    $this->get(route('admin.about.edit'))->assertInertia(fn ($p) => $p->where('about.bannerUrl', null));
+});
+
+test('a non-image banner is rejected', function () {
+    $this->actingAs($this->owner)->post(route('admin.about.update'), aboutPayload([
+        'banner' => UploadedFile::fake()->create('notes.pdf', 10, 'application/pdf'),
+    ]))->assertSessionHasErrors('banner');
+
+    expect(SiteSetting::find('home.banner'))->toBeNull();
+});
+
+test('the home page carries the how-it-works steps', function () {
+    $this->get(route('home'))->assertInertia(fn ($p) => $p->where('about.steps', config('about.steps'))->has('about.steps', 3));
 });

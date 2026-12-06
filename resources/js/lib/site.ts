@@ -16,6 +16,18 @@ export const site = {
     replyTime: 'Messages are answered within one working day.',
 } as const;
 
+/** Who she works with, shown in the strip under the home hero. Sample list. */
+export const sectors = [
+    'SMEs',
+    'SACCOs',
+    'NGOs',
+    'Schools',
+    'Churches',
+    'Family businesses',
+    'Start-ups',
+    'Professionals',
+] as const;
+
 export type PublicNavItem = { title: string; href: string };
 
 /**

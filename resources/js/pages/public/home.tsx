@@ -1,24 +1,25 @@
-import { Seo } from '@/components/site/seo';
 import { Link } from '@inertiajs/react';
-import { Container, Eyebrow, Section } from '@/components/site/container';
+import { Eyebrow, Section } from '@/components/site/container';
 import { CtaBand } from '@/components/site/cta-band';
 import { ExpertiseArt } from '@/components/site/expertise-art';
-import { Portrait } from '@/components/site/portrait';
+import { FeaturedBook } from '@/components/site/featured-book';
+import { Hero } from '@/components/site/hero';
+import { HowItWorks } from '@/components/site/how-it-works';
+import type { Step } from '@/components/site/how-it-works';
+import type { NextSlot } from '@/components/site/hero';
 import { InsightsCarousel } from '@/components/site/insights-carousel';
+import { SectorsStrip } from '@/components/site/sectors-strip';
+import { Seo } from '@/components/site/seo';
 import { ServiceCard } from '@/components/site/service-card';
+import { TestimonialsCarousel } from '@/components/site/testimonials-carousel';
 import { Button } from '@/components/ui/button';
 import { about, book } from '@/routes';
-import {
-    index as expertiseIndex,
-    show as expertiseShow,
-} from '@/routes/expertise';
+import { show as expertiseShow } from '@/routes/expertise';
 import { index as servicesIndex } from '@/routes/services';
-import type { Expertise, Stat, Testimonial } from '@/types/site';
 import type { Post } from '@/types/blog';
 import type { Service } from '@/types/services';
 import type { Book as BookType } from '@/types/shop';
-import { BookCard } from '@/components/site/book-card';
-import { index as shopIndex } from '@/routes/shop';
+import type { Expertise, Stat, Testimonial } from '@/types/site';
 
 export default function Home({
     expertise,
@@ -27,100 +28,65 @@ export default function Home({
     nextSlot,
     services,
     posts,
-    books,
+    featuredBook,
 }: {
     expertise: Expertise[];
     about: {
         lead: string;
         photoUrl: string | null;
         photoSrcSet: string | null;
+        bannerUrl: string | null;
+        bannerSrcSet: string | null;
         stats: Stat[];
         credentials: string[];
+        steps: Step[];
     };
     testimonials: Testimonial[];
-    nextSlot: string | null;
+    nextSlot: NextSlot | null;
     services: Service[];
     posts: Post[];
-    books: BookType[];
+    featuredBook: BookType | null;
 }) {
     return (
         <>
             <Seo />
 
-            <section className="relative isolate flex min-h-[calc(100svh-4.5rem)] items-center overflow-x-clip py-12 md:py-16">
-                {/* Soft brand glow so a text-only hero does not feel empty. */}
-                <div
-                    aria-hidden
-                    className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(60%_55%_at_85%_20%,color-mix(in_oklab,var(--brand)_22%,transparent),transparent_70%),radial-gradient(45%_45%_at_10%_90%,color-mix(in_oklab,var(--cta)_20%,transparent),transparent_70%)]"
-                />
-                <Container>
-                    <div className="max-w-3xl animate-in text-left duration-700 fade-in slide-in-from-bottom-4">
-                        <Eyebrow>CPA(K) · Auditor · Financial advisor</Eyebrow>
-                        <h1 className="mb-4 text-4xl text-balance md:text-6xl">
-                            Clear numbers. Calm decisions.
-                        </h1>
-                        <p className="mb-6 max-w-prose text-base text-pretty text-muted-foreground md:text-lg">
-                            Audit, tax and financial advisory for SMEs, SACCOs
-                            and NGOs in Kenya. I help you stay compliant, keep
-                            clean books and plan with confidence.
-                        </p>
-                        <div className="mb-8 flex flex-col gap-3 sm:flex-row">
-                            <Button asChild variant="brand" size="lg">
-                                <Link href={book()}>Book a consultation</Link>
-                            </Button>
-                            <Button asChild variant="outline" size="lg">
-                                <Link href={expertiseIndex()}>
-                                    Explore expertise
-                                </Link>
-                            </Button>
-                        </div>
-                        <ul className="flex flex-wrap gap-x-8 gap-y-4 border-t pt-5 md:gap-10">
-                            {aboutText.stats.map(({ value, label }) => (
-                                <li key={label}>
-                                    <b className="block font-serif text-2xl font-semibold text-primary md:text-3xl">
-                                        {value}
-                                    </b>
-                                    <span className="text-xs text-muted-foreground sm:text-sm">
-                                        {label}
-                                    </span>
-                                </li>
-                            ))}
-                        </ul>
+            <Hero
+                photoUrl={aboutText.photoUrl}
+                photoSrcSet={aboutText.photoSrcSet}
+                stats={aboutText.stats}
+                nextSlot={nextSlot}
+            />
+
+            <SectorsStrip />
+
+            {/* The photo now lives in the hero, so About is a short story strip. */}
+            <Section>
+                {/* Stacked at every size, like on a phone: title above the text, left-aligned. */}
+                <div className="grid max-w-3xl gap-4">
+                    <div>
+                        <Eyebrow>About me</Eyebrow>
+                        <h2 className="text-3xl md:text-4xl">
+                            Hello, I am Wanjiru
+                        </h2>
+                    </div>
+                    <div>
+                        <p className="mb-4 text-lg">{aboutText.lead}</p>
                         {aboutText.credentials.length > 0 && (
                             <ul
                                 aria-label="Credentials"
-                                className="mt-5 flex flex-wrap gap-2"
+                                className="mb-5 flex flex-wrap gap-2"
                             >
-                                {aboutText.credentials.slice(0, 3).map((c) => (
+                                {aboutText.credentials.slice(0, 4).map((c) => (
                                     <li
                                         key={c}
-                                        className="rounded-full border bg-card/70 px-3 py-1 text-xs text-muted-foreground backdrop-blur"
+                                        className="rounded-full border bg-card px-3 py-1 text-xs text-muted-foreground"
                                     >
                                         {c}
                                     </li>
                                 ))}
                             </ul>
                         )}
-                    </div>
-                </Container>
-            </section>
-
-            <Section>
-                <div className="grid items-center gap-9 md:grid-cols-[1fr_1.4fr]">
-                    <Portrait
-                        src={aboutText.photoUrl}
-                        srcSet={aboutText.photoSrcSet}
-                        sizes="(min-width: 768px) 280px, 220px"
-                        className="mx-auto w-full max-w-55 md:max-w-70"
-                    />
-                    <div>
-                        <Eyebrow>About me</Eyebrow>
-                        <h2 className="mb-3 text-3xl">Hello, I am Wanjiru</h2>
-                        <p className="mb-3">{aboutText.lead}</p>
-                        <p className="mb-4 text-muted-foreground">
-                            CPA(K), auditor and financial advisor with 12+ years
-                            of experience.
-                        </p>
                         <Button asChild variant="outline">
                             <Link href={about()}>Read my story →</Link>
                         </Button>
@@ -156,63 +122,71 @@ export default function Home({
                 </div>
             </Section>
 
-            {services.length > 0 && (
+            {aboutText.steps.length > 0 && (
                 <Section alt>
-                    <h2 className="mb-5 text-3xl">Popular services</h2>
-                    <div className="grid gap-4 md:grid-cols-3">
-                        {services.map((s) => (
-                            <ServiceCard key={s.id} service={s} />
-                        ))}
-                    </div>
-                    <p className="mt-4">
-                        <Link
-                            href={servicesIndex()}
-                            className="text-brand-strong underline"
-                        >
-                            See all services →
-                        </Link>
-                    </p>
-                </Section>
-            )}
-
-            {books.length > 0 && (
-                <Section>
-                    <h2 className="mb-5 text-3xl">Books and toolkits</h2>
-                    <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-4">
-                        {books.map((b) => (
-                            <BookCard key={b.id} book={b} />
-                        ))}
-                    </div>
-                    <p className="mt-4">
-                        <Link
-                            href={shopIndex()}
-                            className="text-brand-strong underline"
-                        >
-                            Visit the shop →
-                        </Link>
-                    </p>
+                    <HowItWorks steps={aboutText.steps} />
                 </Section>
             )}
 
             {testimonials.length > 0 && (
                 <Section>
-                    <h2 className="mb-5 text-3xl">What clients say</h2>
+                    <h2 className="mb-6 text-center text-3xl">
+                        What clients say
+                    </h2>
+                    <TestimonialsCarousel testimonials={testimonials} />
+                </Section>
+            )}
+
+            {services.length > 0 && (
+                <Section alt>
+                    <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+                        <div className="max-w-2xl">
+                            <Eyebrow>Services</Eyebrow>
+                            <h2 className="mb-2 text-3xl md:text-4xl">
+                                Request a service online
+                            </h2>
+                            <p className="text-muted-foreground">
+                                Clear scope and turnaround. I confirm the fee
+                                with you before any work starts, and you track
+                                progress in your account.
+                            </p>
+                        </div>
+                        <Link
+                            href={servicesIndex()}
+                            className="font-semibold text-brand-strong underline underline-offset-4"
+                        >
+                            See all services →
+                        </Link>
+                    </div>
                     <div className="grid gap-4 md:grid-cols-3">
-                        {testimonials.map((t) => (
-                            <blockquote
-                                key={t.id}
-                                className="rounded-lg border bg-card p-5"
+                        {services.map((s, i) => (
+                            // Cards rise one after another as they scroll in.
+                            <div
+                                key={s.id}
+                                className="reveal"
+                                style={{
+                                    animationRange: `entry ${i * 12}% entry ${40 + i * 12}%`,
+                                }}
                             >
-                                <p className="mb-3">“{t.quote}”</p>
-                                <b>{t.name}</b>
-                                {t.role && (
-                                    <div className="text-sm text-muted-foreground">
-                                        {t.role}
-                                    </div>
-                                )}
-                            </blockquote>
+                                <ServiceCard service={s} />
+                            </div>
                         ))}
                     </div>
+                    <p className="mt-6 text-center text-muted-foreground">
+                        Not sure which you need?{' '}
+                        <Link
+                            href={book()}
+                            className="font-semibold text-brand-strong underline underline-offset-4"
+                        >
+                            Book a free intro call
+                        </Link>
+                    </p>
+                </Section>
+            )}
+
+            {featuredBook && (
+                <Section>
+                    <FeaturedBook book={featuredBook} />
                 </Section>
             )}
 
@@ -222,7 +196,10 @@ export default function Home({
                 </Section>
             )}
 
-            <CtaBand />
+            <CtaBand
+                imageUrl={aboutText.bannerUrl}
+                imageSrcSet={aboutText.bannerSrcSet}
+            />
         </>
     );
 }

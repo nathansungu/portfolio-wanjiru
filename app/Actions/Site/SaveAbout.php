@@ -3,12 +3,13 @@
 namespace App\Actions\Site;
 
 use App\DTOs\Site\SaveAboutData;
+use App\Services\BannerPhotoStorage;
 use App\Services\ProfilePhotoStorage;
 use App\Services\SiteSettings;
 
 class SaveAbout
 {
-    public function __construct(private SiteSettings $settings, private ProfilePhotoStorage $photos) {}
+    public function __construct(private SiteSettings $settings, private ProfilePhotoStorage $photos, private BannerPhotoStorage $banners) {}
 
     /** Text is stored as plain text and rendered by React (escaped), so no HTML can reach visitors. */
     public function handle(SaveAboutData $data): void
@@ -25,6 +26,12 @@ class SaveAbout
             $old = $this->settings->get('profile.photo');
             $this->settings->set('profile.photo', $this->photos->store($data->photo));
             $this->photos->delete($old);
+        }
+
+        if ($data->banner) {
+            $old = $this->settings->get('home.banner');
+            $this->settings->set('home.banner', $this->banners->store($data->banner));
+            $this->banners->delete($old);
         }
     }
 }

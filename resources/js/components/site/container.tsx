@@ -23,7 +23,7 @@ export function Section({
         <section
             className={cn(
                 'reveal py-12 md:py-16',
-                alt && 'border-y bg-card',
+                alt && 'texture-dots border-y bg-card',
                 className,
             )}
             {...props}

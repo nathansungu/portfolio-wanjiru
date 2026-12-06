@@ -295,3 +295,246 @@
         transform: none;
     }
 }
+
+/*
+ * Home hero motion. Only opacity and transform are animated (no layout shift),
+ * entrances play once, and the global reduced-motion rule above stops all of it.
+ */
+@layer components {
+    /* Faint ledger lines that fade out towards the edges. */
+    .hero-ledger {
+        background-image: repeating-linear-gradient(
+            to bottom,
+            color-mix(in oklab, var(--foreground) 7%, transparent) 0 1px,
+            transparent 1px 44px
+        );
+        mask-image: radial-gradient(70% 60% at 50% 45%, #000, transparent 75%);
+    }
+
+    .hero-blob {
+        position: absolute;
+        border-radius: 9999px;
+        filter: blur(60px);
+        will-change: transform;
+        animation: hero-drift 22s ease-in-out infinite alternate;
+    }
+
+    /* Staggered entrance: set --i on each element (0, 1, 2...). */
+    .hero-rise {
+        animation: hero-rise 650ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+        animation-delay: calc(var(--i, 0) * 90ms);
+    }
+
+    .hero-frame {
+        animation: hero-frame 900ms cubic-bezier(0.2, 0.7, 0.2, 1) 150ms both;
+    }
+
+    .hero-float {
+        animation:
+            hero-rise 650ms cubic-bezier(0.2, 0.7, 0.2, 1) both,
+            hero-float 7s ease-in-out 900ms infinite;
+        animation-delay:
+            calc(var(--i, 0) * 90ms), calc(900ms + var(--i, 0) * 400ms);
+    }
+
+    /* Endless strip: the list is rendered twice and slides by half its width. */
+    .marquee-track {
+        animation: marquee 38s linear infinite;
+    }
+
+    .marquee:hover .marquee-track {
+        animation-play-state: paused;
+    }
+}
+
+@keyframes hero-drift {
+    from {
+        transform: translate3d(0, 0, 0) scale(1);
+    }
+    to {
+        transform: translate3d(6%, 8%, 0) scale(1.15);
+    }
+}
+
+@keyframes hero-rise {
+    from {
+        opacity: 0;
+        transform: translateY(16px);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+/* Tailwind 4 uses the separate translate/rotate properties, so animate those. */
+@keyframes hero-frame {
+    from {
+        opacity: 0;
+        translate: 0 0;
+        rotate: 0deg;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes hero-float {
+    0%,
+    100% {
+        transform: translateY(0);
+    }
+    50% {
+        transform: translateY(-6px);
+    }
+}
+
+@keyframes marquee {
+    to {
+        transform: translateX(-50%);
+    }
+}
+
+/* Expertise card illustrations come alive while their card is hovered or focused,
+   or once on load inside .art-play (the expertise page header). */
+@layer components {
+    .art-sweep,
+    .art-pop,
+    .art-bars > rect,
+    .art-shackle {
+        transform-box: fill-box;
+        transform-origin: center;
+    }
+
+    .art-bars > rect {
+        transform-origin: bottom;
+    }
+
+    :is(.group:is(:hover, :focus-visible), .art-play) .art-sweep {
+        animation: art-sweep 1.4s ease-in-out;
+    }
+
+    :is(.group:is(:hover, :focus-visible), .art-play) .art-draw {
+        stroke-dasharray: 1;
+        animation: art-draw 900ms ease-out both;
+    }
+
+    :is(.group:is(:hover, :focus-visible), .art-play) .art-pop {
+        animation: art-pop 700ms ease-in-out 2;
+    }
+
+    :is(.group:is(:hover, :focus-visible), .art-play) .art-bars > rect {
+        animation: art-grow 700ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+    }
+
+    :is(.group:is(:hover, :focus-visible), .art-play)
+        .art-bars
+        > rect:nth-child(2) {
+        animation-delay: 80ms;
+    }
+
+    :is(.group:is(:hover, :focus-visible), .art-play)
+        .art-bars
+        > rect:nth-child(3) {
+        animation-delay: 160ms;
+    }
+
+    :is(.group:is(:hover, :focus-visible), .art-play)
+        .art-bars
+        > rect:nth-child(4) {
+        animation-delay: 240ms;
+    }
+
+    :is(.group:is(:hover, :focus-visible), .art-play) .art-shackle {
+        animation: art-shackle 1s ease-in-out;
+    }
+}
+
+@keyframes art-sweep {
+    0%,
+    100% {
+        transform: none;
+    }
+    35% {
+        transform: translate(-46px, -14px);
+    }
+    70% {
+        transform: translate(-20px, 6px);
+    }
+}
+
+@keyframes art-draw {
+    from {
+        stroke-dashoffset: 1;
+    }
+    to {
+        stroke-dashoffset: 0;
+    }
+}
+
+@keyframes art-pop {
+    50% {
+        transform: scale(1.35);
+    }
+}
+
+@keyframes art-grow {
+    from {
+        transform: scaleY(0.2);
+    }
+}
+
+@keyframes art-shackle {
+    0%,
+    100% {
+        transform: none;
+    }
+    40%,
+    60% {
+        transform: translateY(-6px);
+    }
+}
+
+/* A faint dot grid on alternate sections so long pages do not feel flat. */
+@layer components {
+    .texture-dots {
+        background-image: radial-gradient(
+            color-mix(in oklab, var(--foreground) 9%, transparent) 1px,
+            transparent 1.5px
+        );
+        background-size: 22px 22px;
+    }
+}
+
+/* "How it works": the line joining the steps draws itself as it scrolls in. */
+@supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+        .steps-line {
+            animation: steps-line linear both;
+            animation-timeline: view();
+            animation-range: entry 20% cover 45%;
+        }
+    }
+}
+
+@keyframes steps-line {
+    from {
+        transform: scale(var(--from-x, 0), var(--from-y, 1));
+    }
+}
+
+@keyframes quote-in {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+}
+
+.quote-in {
+    animation: quote-in 500ms ease-out both;
+}
+
+/* A gentle idle bob for a large illustration. */
+.art-idle {
+    animation: hero-float 7s ease-in-out 1.2s infinite;
+}

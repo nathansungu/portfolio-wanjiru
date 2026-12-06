@@ -24,13 +24,13 @@ use Inertia\Response;
 class HomeController extends Controller
 {
     /**
-     * @return array{lead: string, photoUrl: string|null, photoSrcSet: string|null, stats: list<array{value: string, label: string}>, credentials: list<string>}
+     * @return array{lead: string, photoUrl: string|null, photoSrcSet: string|null, bannerUrl: string|null, bannerSrcSet: string|null, stats: list<array{value: string, label: string}>, credentials: list<string>, steps: list<array{title: string, text: string}>}
      */
     private function about(): array
     {
         $about = AboutData::current();
 
-        return ['lead' => $about->lead, 'photoUrl' => $about->photoUrl, 'photoSrcSet' => $about->photoSrcSet, 'stats' => $about->stats, 'credentials' => $about->credentials];
+        return ['lead' => $about->lead, 'photoUrl' => $about->photoUrl, 'photoSrcSet' => $about->photoSrcSet, 'bannerUrl' => $about->bannerUrl, 'bannerSrcSet' => $about->bannerSrcSet, 'steps' => config('about.steps'), 'stats' => $about->stats, 'credentials' => $about->credentials];
     }
 
     public function __invoke(Request $request, AvailabilityService $availability): Response|RedirectResponse
@@ -50,9 +50,14 @@ class HomeController extends Controller
                 TestimonialData::collect(Testimonial::published()->ordered()->limit(Testimonial::HOME_LIMIT)->get()),
             ),
             'services' => ServiceData::collect(Service::published()->ordered()->limit(3)->get()),
-            'books' => BookData::collect(Book::published()->latest('id')->limit(4)->get()),
+            // One featured toolkit at most: the home page sells consultations, the shop has its own page.
+            'featuredBook' => ($book = Book::published()->latest('id')->first()) ? BookData::fromModel($book) : null,
             'posts' => PostData::collect(Post::published()->newest()->limit(6)->get()),
-            'nextSlot' => $availability->nextFreeSlot()?->format('D j M, H:i'),
+            'nextSlot' => ($slot = $availability->nextFreeSlot()) ? [
+                'date' => $slot->format('Y-m-d'),
+                'label' => $slot->format('D j M'),
+                'time' => $slot->format('H:i'),
+            ] : null,
         ]);
     }
 }

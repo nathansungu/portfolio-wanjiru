@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Actions\Site\RemoveBannerPhoto;
 use App\Actions\Site\RemoveProfilePhoto;
 use App\Actions\Site\SaveAbout;
 use App\DTOs\Site\AboutData;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Admin\RemoveBannerPhotoRequest;
 use App\Http\Requests\Admin\RemoveProfilePhotoRequest;
 use App\Http\Requests\Admin\SaveAboutRequest;
 use Illuminate\Http\RedirectResponse;
@@ -25,6 +27,7 @@ class AboutController extends Controller
                 'credentials' => $about->credentials,
                 'stats' => $about->stats,
                 'photoUrl' => $about->photoUrl,
+                'bannerUrl' => $about->bannerUrl,
             ],
         ]);
     }
@@ -43,6 +46,15 @@ class AboutController extends Controller
         $action->handle();
 
         Inertia::flash('toast', ['type' => 'success', 'message' => 'Photo removed.']);
+
+        return back();
+    }
+
+    public function destroyBanner(RemoveBannerPhotoRequest $request, RemoveBannerPhoto $action): RedirectResponse
+    {
+        $action->handle();
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Banner photo removed.']);
 
         return back();
     }
