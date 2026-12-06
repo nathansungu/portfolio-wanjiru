@@ -1,5 +1,6 @@
 import { EmptyState } from '@/components/empty-state';
 import { Receipt } from 'lucide-react';
+import { OrdersTabs } from '@/components/portal/orders-tabs';
 import { Head, Link } from '@inertiajs/react';
 import { Pagination } from '@/components/pagination';
 import { formatKes } from '@/lib/format';
@@ -17,8 +18,9 @@ export default function Orders({
 }) {
     return (
         <>
-            <Head title="My orders" />
-            <h1 className="mb-4 text-3xl">My orders</h1>
+            <Head title="Book orders" />
+            <h1 className="mb-4 text-3xl">Orders</h1>
+            <OrdersTabs />
             {orders.length === 0 ? (
                 <EmptyState
                     icon={Receipt}

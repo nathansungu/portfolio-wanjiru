@@ -1,5 +1,6 @@
 import { EmptyState } from '@/components/empty-state';
 import { ClipboardList } from 'lucide-react';
+import { OrdersTabs } from '@/components/portal/orders-tabs';
 import { Head } from '@inertiajs/react';
 import { RequestStatusBadge } from '@/components/booking/request-status-badge';
 import { formatKes } from '@/lib/format';
@@ -9,8 +10,9 @@ import type { ServiceRequest } from '@/types/services';
 export default function Requests({ requests }: { requests: ServiceRequest[] }) {
     return (
         <>
-            <Head title="My requests" />
-            <h1 className="mb-4 text-3xl">My requests</h1>
+            <Head title="Service orders" />
+            <h1 className="mb-4 text-3xl">Orders</h1>
+            <OrdersTabs />
             {requests.length === 0 ? (
                 <EmptyState
                     icon={ClipboardList}

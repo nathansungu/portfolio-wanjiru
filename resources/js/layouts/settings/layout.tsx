@@ -1,7 +1,7 @@
 import type { PropsWithChildren } from 'react';
 import Heading from '@/components/heading';
 
-/** Settings pages are reached from the Account group in the sidebar, so there is no sub-menu here. */
+/** Settings pages are reached from the account (user icon) menu in the header, so there is no sub-menu here. */
 export default function SettingsLayout({ children }: PropsWithChildren) {
     return (
         <div className="max-w-2xl">

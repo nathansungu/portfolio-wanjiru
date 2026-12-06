@@ -4,24 +4,16 @@ import {
     Briefcase,
     CalendarClock,
     CalendarDays,
-    CalendarPlus,
-    ClipboardList,
     Inbox,
-    Info,
     LayoutDashboard,
-    Mail,
     Megaphone,
     MessageSquareQuote,
     Newspaper,
-    Palette,
     Receipt,
-    ShieldCheck,
-    ShoppingCart,
     Store,
-    UserCog,
     UserRound,
+    Users,
 } from 'lucide-react';
-import { about, book, contact } from '@/routes';
 import { dashboard as adminDashboard } from '@/routes/admin';
 import { edit as aboutEdit } from '@/routes/admin/about';
 import { index as adminAppointments } from '@/routes/admin/appointments';
@@ -33,7 +25,7 @@ import { index as promotionsIndex } from '@/routes/admin/promotions';
 import { index as adminRequests } from '@/routes/admin/requests';
 import { index as adminServices } from '@/routes/admin/services';
 import { index as testimonialsIndex } from '@/routes/admin/testimonials';
-import { edit as appearanceEdit } from '@/routes/appearance';
+import { index as adminUsers } from '@/routes/admin/users';
 import { index as blogIndex } from '@/routes/blog';
 import { dashboard as portalDashboard } from '@/routes/portal';
 import { index as portalAppointments } from '@/routes/portal/appointments';
@@ -42,8 +34,6 @@ import { index as libraryIndex } from '@/routes/portal/library';
 import { index as portalOrders } from '@/routes/portal/orders';
 import { index as portalRequests } from '@/routes/portal/requests';
 import { index as portalShop } from '@/routes/portal/shop';
-import { edit as profileEdit } from '@/routes/profile';
-import { edit as securityEdit } from '@/routes/security';
 import { index as servicesIndex } from '@/routes/services';
 
 export type NavLink = {
@@ -52,24 +42,16 @@ export type NavLink = {
     icon: LucideIcon;
     /** Active only on this exact path (overview pages), not on sub-paths. */
     exact?: boolean;
-    /** Show the cart count next to the link. */
-    cart?: boolean;
+    /** Other path prefixes that also mark this link active (e.g. tabs). */
+    alsoActive?: string[];
 };
 
 export type NavGroup = { heading?: string; links: NavLink[] };
 
-const account: NavGroup = {
-    heading: 'Account',
-    links: [
-        { title: 'Profile', href: profileEdit().url, icon: UserCog },
-        { title: 'Security', href: securityEdit().url, icon: ShieldCheck },
-        { title: 'Appearance', href: appearanceEdit().url, icon: Palette },
-    ],
-};
-
 /**
  * The sidebar for every signed-in page, chosen by role (never by which page is
- * open). Add a new section to the matching list here.
+ * open). Account settings and log out live in the header's user menu, not
+ * here. Add a new section to the matching list here.
  */
 export function signedInNav(role: string): NavGroup[] {
     if (role === 'owner') {
@@ -81,6 +63,11 @@ export function signedInNav(role: string): NavGroup[] {
                         href: adminDashboard().url,
                         icon: LayoutDashboard,
                         exact: true,
+                    },
+                    {
+                        title: 'Users',
+                        href: adminUsers().url,
+                        icon: Users,
                     },
                     {
                         title: 'Requests',
@@ -104,7 +91,7 @@ export function signedInNav(role: string): NavGroup[] {
                         href: promotionsIndex().url,
                         icon: Megaphone,
                     },
-                    { title: 'Blog', href: postsIndex().url, icon: Newspaper },
+                    { title: 'Blogs', href: postsIndex().url, icon: Newspaper },
                     {
                         title: 'About page',
                         href: aboutEdit().url,
@@ -122,7 +109,6 @@ export function signedInNav(role: string): NavGroup[] {
                     },
                 ],
             },
-            account,
         ];
     }
 
@@ -135,49 +121,35 @@ export function signedInNav(role: string): NavGroup[] {
                     icon: LayoutDashboard,
                     exact: true,
                 },
-                { title: 'Shop', href: portalShop().url, icon: Store },
-                { title: 'My orders', href: portalOrders().url, icon: Receipt },
+                {
+                    title: 'Shop',
+                    href: portalShop().url,
+                    icon: Store,
+                    alsoActive: [cartIndex().url],
+                },
+                {
+                    title: 'Orders',
+                    href: portalOrders().url,
+                    icon: Receipt,
+                    alsoActive: [portalRequests().url],
+                },
                 {
                     title: 'My library',
                     href: libraryIndex().url,
                     icon: BookOpen,
                 },
                 {
-                    title: 'My requests',
-                    href: portalRequests().url,
-                    icon: ClipboardList,
-                },
-                {
-                    title: 'My appointments',
+                    title: 'Appointments',
                     href: portalAppointments().url,
                     icon: CalendarDays,
                 },
-                {
-                    title: 'Cart',
-                    href: cartIndex().url,
-                    icon: ShoppingCart,
-                    cart: true,
-                },
-            ],
-        },
-        {
-            heading: 'Explore',
-            links: [
                 {
                     title: 'Services',
                     href: servicesIndex().url,
                     icon: Briefcase,
                 },
-                { title: 'Insights', href: blogIndex().url, icon: Newspaper },
-                { title: 'About', href: about().url, icon: Info },
-                { title: 'Contact', href: contact().url, icon: Mail },
-                {
-                    title: 'Book a consultation',
-                    href: book().url,
-                    icon: CalendarPlus,
-                },
+                { title: 'Blogs', href: blogIndex().url, icon: Newspaper },
             ],
         },
-        account,
     ];
 }

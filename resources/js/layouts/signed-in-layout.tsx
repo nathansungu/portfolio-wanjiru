@@ -1,7 +1,14 @@
 import { Link, usePage } from '@inertiajs/react';
-import { Globe, LogOut, Menu, ShoppingBag } from 'lucide-react';
+import {
+    CalendarPlus,
+    ExternalLink,
+    Globe,
+    Menu,
+    ShoppingBag,
+} from 'lucide-react';
 import { useState } from 'react';
 import { SkipLink } from '@/components/skip-link';
+import { ThemeToggle } from '@/components/theme-toggle';
 import { Button } from '@/components/ui/button';
 import {
     Sheet,
@@ -10,23 +17,28 @@ import {
     SheetTitle,
     SheetTrigger,
 } from '@/components/ui/sheet';
+import { UserMenu } from '@/components/user-menu';
 import { useFlashToast } from '@/hooks/use-flash-toast';
 import { signedInNav } from '@/lib/signed-in-nav';
 import type { NavLink } from '@/lib/signed-in-nav';
 import { site } from '@/lib/site';
 import { cn } from '@/lib/utils';
-import { logout } from '@/routes';
+import { VISITOR_PREVIEW_URL } from '@/lib/visitor-preview';
+import { book } from '@/routes';
+import { dashboard as portalDashboard } from '@/routes/portal';
 import { index as cartIndex } from '@/routes/portal/cart';
+
+const headerButton = 'text-white hover:bg-white/10 hover:text-white';
 
 function SideNav({ onNavigate }: { onNavigate?: () => void }) {
     const { url, props } = usePage();
     const path = url.split('?')[0];
-    const user = props.auth.user;
-    const cartCount = props.cartCount;
-    const isOwner = user.role === 'owner';
+    const isOwner = props.auth.user.role === 'owner';
 
     const active = (l: NavLink) =>
-        l.exact ? path === l.href : path.startsWith(l.href);
+        l.exact
+            ? path === l.href
+            : [l.href, ...(l.alsoActive ?? [])].some((p) => path.startsWith(p));
 
     const rowClass =
         'flex items-center gap-3 rounded-md px-3 py-2.5 text-sm transition-colors hover:bg-muted';
@@ -37,16 +49,22 @@ function SideNav({ onNavigate }: { onNavigate?: () => void }) {
             className="flex h-full flex-col p-3"
         >
             <div className="mb-2 border-b px-3 pb-3">
-                <p className="truncate font-serif text-base font-semibold">
-                    {isOwner ? 'Dashboard' : site.shortName}
-                </p>
-                <p className="truncate text-sm">{user.name}</p>
-                <p className="truncate text-xs text-muted-foreground">
-                    {user.email}
-                </p>
+                {isOwner ? (
+                    <p className="truncate font-serif text-base font-semibold">
+                        Dashboard
+                    </p>
+                ) : (
+                    <Link
+                        href={portalDashboard()}
+                        onClick={onNavigate}
+                        className="block truncate font-serif text-base font-semibold hover:text-brand-strong"
+                    >
+                        {site.shortName}
+                    </Link>
+                )}
             </div>
 
-            {signedInNav(user.role).map((group, i) => (
+            {signedInNav(props.auth.user.role).map((group, i) => (
                 <div key={group.heading ?? i}>
                     {group.heading && (
                         <p className="px-3 pt-4 pb-1 text-xs font-semibold tracking-wider text-muted-foreground uppercase">
@@ -67,33 +85,33 @@ function SideNav({ onNavigate }: { onNavigate?: () => void }) {
                         >
                             <l.icon className="size-4 shrink-0" />
                             <span className="truncate">{l.title}</span>
-                            {l.cart && cartCount > 0 ? (
-                                <span className="ml-auto grid min-w-5 place-items-center rounded-full bg-brand px-1.5 text-xs font-bold text-white">
-                                    {cartCount}
-                                </span>
-                            ) : null}
                         </Link>
                     ))}
                 </div>
             ))}
 
-            <div className="mt-2 border-t pt-2">
-                {isOwner && (
-                    <Link href="/" onClick={onNavigate} className={rowClass}>
+            <div className="mt-auto border-t pt-3">
+                {isOwner ? (
+                    <a
+                        href={VISITOR_PREVIEW_URL}
+                        target="_blank"
+                        rel="noopener"
+                        onClick={onNavigate}
+                        className={rowClass}
+                    >
                         <Globe className="size-4 shrink-0" />
                         View site
-                    </Link>
+                        <ExternalLink className="ml-auto size-3.5 text-muted-foreground" />
+                        <span className="sr-only">(opens in a new tab)</span>
+                    </a>
+                ) : (
+                    <Button asChild variant="brand" className="w-full">
+                        <Link href={book()} onClick={onNavigate}>
+                            <CalendarPlus className="size-4" />
+                            Book a consultation
+                        </Link>
+                    </Button>
                 )}
-                <Link
-                    href={logout()}
-                    method="post"
-                    as="button"
-                    onClick={onNavigate}
-                    className={cn(rowClass, 'w-full text-left')}
-                >
-                    <LogOut className="size-4 shrink-0" />
-                    Log out
-                </Link>
             </div>
         </nav>
     );
@@ -102,8 +120,8 @@ function SideNav({ onNavigate }: { onNavigate?: () => void }) {
 /**
  * The one shell for every signed-in page (portal, owner dashboard, settings,
  * and public pages while signed in). The sidebar's links depend on the role,
- * never on which page is open. Desktop: full-height sidebar. Mobile: a slim
- * menu bar opens the same sidebar from the left.
+ * never on which page is open. The top bar holds the cart (clients), the
+ * light/dark toggle and the account menu; on mobile it also opens the sidebar.
  */
 export default function SignedInLayout({
     children,
@@ -124,13 +142,13 @@ export default function SignedInLayout({
             </aside>
 
             <div className="flex min-w-0 flex-col">
-                <div className="sticky top-0 z-30 flex h-12 items-center gap-2 bg-header px-2 text-header-foreground md:hidden">
+                <header className="sticky top-0 z-30 flex h-12 items-center gap-1 bg-header px-2 text-header-foreground md:px-6">
                     <Sheet open={open} onOpenChange={setOpen}>
                         <SheetTrigger asChild>
                             <Button
                                 variant="ghost"
                                 size="sm"
-                                className="gap-2 text-white hover:bg-white/10 hover:text-white"
+                                className={cn('gap-2 md:hidden', headerButton)}
                                 aria-label="Open menu"
                             >
                                 <Menu className="size-5" />
@@ -144,21 +162,32 @@ export default function SignedInLayout({
                             <SheetTitle className="sr-only">Menu</SheetTitle>
                             <SheetDescription className="sr-only">
                                 {isOwner
-                                    ? 'Dashboard sections and account options'
-                                    : 'Your account options'}
+                                    ? 'Dashboard sections'
+                                    : 'Your account sections'}
                             </SheetDescription>
                             <SideNav onNavigate={() => setOpen(false)} />
                         </SheetContent>
                     </Sheet>
-                    <span className="mr-auto truncate font-serif text-base">
-                        {isOwner ? 'Dashboard' : site.shortName}
-                    </span>
+                    {isOwner ? (
+                        <span className="mr-auto truncate font-serif text-base md:hidden">
+                            Dashboard
+                        </span>
+                    ) : (
+                        <Link
+                            href={portalDashboard()}
+                            className="mr-auto truncate font-serif text-base md:hidden"
+                        >
+                            {site.shortName}
+                        </Link>
+                    )}
+                    <span className="hidden md:mr-auto md:block" />
+
                     {!isOwner && (
                         <Button
                             asChild
                             variant="ghost"
-                            size="sm"
-                            className="relative text-white hover:bg-white/10 hover:text-white"
+                            size="icon"
+                            className={cn('relative size-9', headerButton)}
                         >
                             <Link
                                 href={cartIndex()}
@@ -173,7 +202,9 @@ export default function SignedInLayout({
                             </Link>
                         </Button>
                     )}
-                </div>
+                    <ThemeToggle className={headerButton} />
+                    <UserMenu className={headerButton} />
+                </header>
 
                 <main
                     id="main"
