@@ -1,4 +1,4 @@
-/** A row on the owner's Users page (ClientData). */
+/** A row on the owner's Clients page (ClientData). */
 export type Client = {
     id: number;
     name: string;

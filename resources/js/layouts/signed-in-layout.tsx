@@ -20,6 +20,7 @@ import {
 import { UserMenu } from '@/components/user-menu';
 import { useFlashToast } from '@/hooks/use-flash-toast';
 import { signedInNav } from '@/lib/signed-in-nav';
+import type { OwnerBadgeKey, OwnerBadges } from '@/lib/signed-in-nav';
 import type { NavLink } from '@/lib/signed-in-nav';
 import { site } from '@/lib/site';
 import { cn } from '@/lib/utils';
@@ -34,6 +35,7 @@ function SideNav({ onNavigate }: { onNavigate?: () => void }) {
     const { url, props } = usePage();
     const path = url.split('?')[0];
     const isOwner = props.auth.user.role === 'owner';
+    const badges = props.ownerBadges as OwnerBadges | null | undefined;
 
     const active = (l: NavLink) =>
         l.exact
@@ -85,6 +87,13 @@ function SideNav({ onNavigate }: { onNavigate?: () => void }) {
                         >
                             <l.icon className="size-4 shrink-0" />
                             <span className="truncate">{l.title}</span>
+                            {l.badge && (
+                                <NavBadge
+                                    count={badges?.[l.badge] ?? 0}
+                                    label={BADGE_LABELS[l.badge]}
+                                    active={active(l)}
+                                />
+                            )}
                         </Link>
                     ))}
                 </div>
@@ -215,5 +224,41 @@ export default function SignedInLayout({
                 </main>
             </div>
         </div>
+    );
+}
+
+/** Read after the count by screen readers, e.g. "3 new". */
+const BADGE_LABELS: Record<OwnerBadgeKey, string> = {
+    requests: 'new',
+    appointments: 'today',
+    orders: 'awaiting payment',
+};
+
+/** Count of items waiting on a sidebar link; hidden at zero. */
+function NavBadge({
+    count,
+    label,
+    active,
+}: {
+    count: number;
+    label: string;
+    active: boolean;
+}) {
+    if (count <= 0) {
+        return null;
+    }
+
+    return (
+        <span
+            className={cn(
+                'ml-auto min-w-5 rounded-full px-1.5 py-0.5 text-center text-xs leading-none font-semibold tabular-nums',
+                active
+                    ? 'bg-primary-foreground text-primary'
+                    : 'bg-cta text-cta-foreground',
+            )}
+        >
+            {count > 99 ? '99+' : count}
+            <span className="sr-only"> {label}</span>
+        </span>
     );
 }

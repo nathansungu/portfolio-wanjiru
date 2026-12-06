@@ -42,7 +42,7 @@ class AppointmentController extends Controller
     {
         return Inertia::render('admin/appointments/create', [
             'clients' => ClientOptionData::allClients(),
-            // ?client=ID preselects a client (from the Users page).
+            // ?client=ID preselects a client (from the Clients page).
             'selectedClientId' => $request->integer('client') ?: null,
             'types' => AppointmentType::options(),
             'modes' => MeetingMode::options(),

@@ -5,7 +5,7 @@ namespace App\DTOs\Clients;
 use App\Models\User;
 use App\Support\KenyanPhone;
 
-/** A row on the owner's Users page. Load with withCount(['orders', 'serviceRequests', 'appointments']). */
+/** A row on the owner's Clients page. Load with withCount(['orders', 'serviceRequests', 'appointments']). */
 final readonly class ClientData
 {
     public function __construct(

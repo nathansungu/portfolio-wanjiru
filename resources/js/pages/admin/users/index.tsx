@@ -64,12 +64,12 @@ export default function Users({
 
     return (
         <>
-            <Head title="Users" />
+            <Head title="Clients" />
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-                <h1 className="text-3xl">Users</h1>
+                <h1 className="text-3xl">Clients</h1>
                 <Button variant="brand" onClick={() => setAdding(true)}>
                     <UserPlus />
-                    Add user
+                    Add client
                 </Button>
             </div>
 
@@ -77,7 +77,7 @@ export default function Users({
                 <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
                     type="search"
-                    aria-label="Search users"
+                    aria-label="Search clients"
                     placeholder="Search by name, email or phone"
                     className="pl-9"
                     value={query}

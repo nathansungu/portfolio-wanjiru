@@ -79,7 +79,7 @@ export default function CampaignForm({
                     </Button>
                 </div>
                 <p className="text-sm text-muted-foreground">
-                    Sending is a separate step on the Promotions page.
+                    Sending is a separate step on the Newsletter page.
                 </p>
             </form>
         </>

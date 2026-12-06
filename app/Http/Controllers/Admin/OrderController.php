@@ -43,7 +43,7 @@ class OrderController extends Controller
             'books' => Book::published()->orderBy('title')->get(['id', 'title', 'price_kes'])
                 ->map(fn (Book $b) => ['id' => $b->id, 'title' => $b->title, 'priceKes' => $b->price_kes])->all(),
             'clients' => ClientOptionData::allClients(),
-            // ?client=ID preselects a client (from the Users page).
+            // ?client=ID preselects a client (from the Clients page).
             'selectedClientId' => $request->integer('client') ?: null,
             'manualMethods' => self::manualMethods(),
         ]);

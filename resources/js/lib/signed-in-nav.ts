@@ -44,7 +44,13 @@ export type NavLink = {
     exact?: boolean;
     /** Other path prefixes that also mark this link active (e.g. tabs). */
     alsoActive?: string[];
+    /** Key into the shared `ownerBadges` counts; shows a count when above zero. */
+    badge?: OwnerBadgeKey;
 };
+
+/** Mirrors App\Support\OwnerBadges::counts(). */
+export type OwnerBadges = Record<OwnerBadgeKey, number>;
+export type OwnerBadgeKey = 'requests' | 'appointments' | 'orders';
 
 export type NavGroup = { heading?: string; links: NavLink[] };
 
@@ -64,33 +70,56 @@ export function signedInNav(role: string): NavGroup[] {
                         icon: LayoutDashboard,
                         exact: true,
                     },
-                    {
-                        title: 'Users',
-                        href: adminUsers().url,
-                        icon: Users,
-                    },
+                ],
+            },
+            {
+                // What is waiting for her, most urgent first. Badges count what needs action.
+                heading: 'Work',
+                links: [
                     {
                         title: 'Requests',
                         href: adminRequests().url,
                         icon: Inbox,
-                    },
-                    {
-                        title: 'Services',
-                        href: adminServices().url,
-                        icon: Briefcase,
+                        badge: 'requests',
                     },
                     {
                         title: 'Appointments',
                         href: adminAppointments().url,
                         icon: CalendarDays,
+                        badge: 'appointments',
+                    },
+                    {
+                        title: 'Orders',
+                        href: adminOrders().url,
+                        icon: Receipt,
+                        badge: 'orders',
+                    },
+                    {
+                        title: 'Clients',
+                        href: adminUsers().url,
+                        icon: Users,
+                    },
+                ],
+            },
+            {
+                heading: 'What I offer',
+                links: [
+                    {
+                        title: 'Services',
+                        href: adminServices().url,
+                        icon: Briefcase,
                     },
                     { title: 'Books', href: booksIndex().url, icon: BookOpen },
-                    { title: 'Orders', href: adminOrders().url, icon: Receipt },
                     {
-                        title: 'Promotions',
-                        href: promotionsIndex().url,
-                        icon: Megaphone,
+                        title: 'Booking hours',
+                        href: availabilityEdit().url,
+                        icon: CalendarClock,
                     },
+                ],
+            },
+            {
+                heading: 'Website',
+                links: [
                     { title: 'Blogs', href: postsIndex().url, icon: Newspaper },
                     {
                         title: 'About page',
@@ -103,9 +132,9 @@ export function signedInNav(role: string): NavGroup[] {
                         icon: MessageSquareQuote,
                     },
                     {
-                        title: 'Availability',
-                        href: availabilityEdit().url,
-                        icon: CalendarClock,
+                        title: 'Newsletter',
+                        href: promotionsIndex().url,
+                        icon: Megaphone,
                     },
                 ],
             },

@@ -43,8 +43,8 @@ export default function AvailabilityEdit({
 
     return (
         <>
-            <Head title="Availability" />
-            <h1 className="mb-4 text-3xl">Availability</h1>
+            <Head title="Booking hours" />
+            <h1 className="mb-4 text-3xl">Booking hours</h1>
 
             <div className="grid gap-8 lg:grid-cols-2">
                 <form

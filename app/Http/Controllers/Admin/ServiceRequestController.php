@@ -32,7 +32,7 @@ class ServiceRequestController extends Controller
     {
         return Inertia::render('admin/requests/create', [
             'clients' => ClientOptionData::allClients(),
-            // ?client=ID preselects a client (from the Users page).
+            // ?client=ID preselects a client (from the Clients page).
             'selectedClientId' => $request->integer('client') ?: null,
             'services' => ServiceOptionData::collect(Service::orderByDesc('is_published')->orderBy('name')->get()),
             'statuses' => RequestStatus::options(),

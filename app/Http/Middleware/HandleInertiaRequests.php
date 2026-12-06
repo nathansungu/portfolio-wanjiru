@@ -6,6 +6,7 @@ use App\DTOs\SeoData;
 use App\Services\CartService;
 use App\Services\LeadMagnet;
 use App\Services\PublicContact;
+use App\Support\OwnerBadges;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -51,6 +52,8 @@ class HandleInertiaRequests extends Middleware
             'auth' => [
                 'user' => $request->user()?->only(['id', 'name', 'email', 'phone', 'email_verified_at', 'role', 'created_at', 'updated_at']),
             ],
+            // Sidebar badges for the owner's "Work" links; null for everyone else.
+            'ownerBadges' => fn () => $request->user()?->isOwner() ? OwnerBadges::counts() : null,
             // Lazy: only evaluated when a page reads it.
             'cartCount' => fn () => app(CartService::class)->count($request->user()),
         ];

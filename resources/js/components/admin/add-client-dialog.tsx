@@ -16,7 +16,7 @@ import { store } from '@/routes/admin/users';
 
 /**
  * "Add new user": creates a client account (CreateClient), which emails them
- * an invite to set their password. Used on the Users page and above the client
+ * an invite to set their password. Used on the Clients page and above the client
  * search on the order / request / appointment forms; `onCreated` gets the new
  * email so the form can select the client once the page props refresh.
  */
