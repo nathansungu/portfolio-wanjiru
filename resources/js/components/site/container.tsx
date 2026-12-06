@@ -7,7 +7,7 @@ export function Container({
 }: HTMLAttributes<HTMLDivElement>) {
     return (
         <div
-            className={cn('mx-auto w-full max-w-270 px-5', className)}
+            className={cn('mx-auto w-full max-w-7xl px-5', className)}
             {...props}
         />
     );

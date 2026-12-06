@@ -34,7 +34,7 @@ function GuestLayout({ children }: { children: React.ReactNode }) {
         <div className="flex min-h-screen flex-col pb-16 md:pb-0">
             <SkipLink />
             <header className="sticky top-0 z-30 bg-header text-header-foreground">
-                <div className="mx-auto flex min-h-15 w-full max-w-270 items-center gap-2 px-3 md:gap-4 md:px-5">
+                <div className="mx-auto flex min-h-15 w-full max-w-7xl items-center gap-2 px-3 md:gap-4 md:px-5">
                     <Sheet open={open} onOpenChange={setOpen}>
                         <SheetTrigger asChild>
                             <Button
@@ -212,7 +212,7 @@ function GuestLayout({ children }: { children: React.ReactNode }) {
 
             {/* One row on desktop: details, links, contact and the newsletter side by side. */}
             <footer className="mt-10 bg-header py-6 text-sm text-white/80">
-                <div className="mx-auto grid w-full max-w-270 gap-x-8 gap-y-5 px-5 sm:grid-cols-2 lg:grid-cols-[1fr_auto_auto_1.4fr]">
+                <div className="mx-auto grid w-full max-w-7xl gap-x-8 gap-y-5 px-5 sm:grid-cols-2 lg:grid-cols-[1fr_auto_auto_1.4fr]">
                     <div>
                         <h3 className="mb-1.5 text-base text-white">
                             {site.name}
@@ -267,7 +267,7 @@ function GuestLayout({ children }: { children: React.ReactNode }) {
                         <NewsletterForm />
                     </div>
                 </div>
-                <div className="mx-auto mt-5 flex w-full max-w-270 flex-wrap justify-between gap-2 border-t border-white/10 px-5 pt-3 text-xs">
+                <div className="mx-auto mt-5 flex w-full max-w-7xl flex-wrap justify-between gap-2 border-t border-white/10 px-5 pt-3 text-xs">
                     <span>
                         © {new Date().getFullYear()} {site.name}. All rights
                         reserved.

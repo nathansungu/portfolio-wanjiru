@@ -108,7 +108,7 @@ export function Hero({
                         <Portrait
                             src={photoUrl}
                             srcSet={photoSrcSet}
-                            sizes="(min-width: 768px) 420px, 320px"
+                            sizes="(min-width: 768px) 520px, 320px"
                             priority
                             className="relative rounded-2xl border-0 shadow-xl outline-0"
                         />
