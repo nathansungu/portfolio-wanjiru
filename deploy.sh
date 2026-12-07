@@ -45,7 +45,7 @@ main() {
     step "PHP dependencies"
     composer install --no-dev --optimize-autoloader --no-interaction
 
-    # Drop EVERY cache from the last deploy first. The front-end build runs
+    # Drop the framework caches from the last deploy first. The build runs
     # `wayfinder:generate`, which reads the route list: a stale route cache
     # hides new routes and the build fails with "Could not load
     # resources/js/routes/...". Routes, views and events are cached again by
