@@ -13,6 +13,7 @@ use Illuminate\Support\Collection;
 
 /**
  * Computes which hourly slots can be booked. Single source of truth for the
+ * public booking page and its checks; the window length comes from BookingWindow.
  */
 class AvailabilityService
 {
@@ -25,6 +26,8 @@ class AvailabilityService
     /** @var array<string, true>|null */
     private ?array $booked = null;
 
+    public function __construct(private BookingWindow $window) {}
+
     public function firstBookableDate(): CarbonImmutable
     {
         return CarbonImmutable::today()->addDays((int) config('booking.min_days_ahead'));
@@ -32,7 +35,7 @@ class AvailabilityService
 
     public function lastBookableDate(): CarbonImmutable
     {
-        return CarbonImmutable::today()->addDays((int) config('booking.horizon_days'));
+        return CarbonImmutable::today()->addDays($this->window->days());
     }
 
     /**

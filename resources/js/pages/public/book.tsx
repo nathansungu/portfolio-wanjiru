@@ -1,6 +1,8 @@
 import { Seo } from '@/components/site/seo';
-import { router, usePage } from '@inertiajs/react';
+import { Link, router, usePage } from '@inertiajs/react';
+import { CalendarDays } from 'lucide-react';
 import { useState } from 'react';
+import { BookingCalendar } from '@/components/booking/booking-calendar';
 import InputError from '@/components/input-error';
 import { Section } from '@/components/site/container';
 import { Button } from '@/components/ui/button';
@@ -8,8 +10,9 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { NativeSelect } from '@/components/ui/native-select';
 import { Textarea } from '@/components/ui/textarea';
+import { useContact } from '@/lib/contact';
 import { cn } from '@/lib/utils';
-import { book } from '@/routes';
+import { book, contact } from '@/routes';
 import { store } from '@/routes/book';
 import type {
     AppointmentTypeOption,
@@ -28,6 +31,9 @@ type Props = {
 };
 
 const STEPS = ['Service', 'Date and time', 'Details', 'Review'];
+
+/** The first three weeks are quick-pick chips; later dates are in the calendar. */
+const QUICK_DAYS = 21;
 
 const choiceButton =
     'min-h-11 rounded border bg-card px-3 py-2 text-sm disabled:cursor-not-allowed disabled:line-through disabled:opacity-40';
@@ -68,6 +74,14 @@ export default function Book({
     const type = types.find((t) => t.value === data.type);
     const mode = modes.find((m) => m.value === data.mode);
     const day = days.find((d) => d.date === selectedDate);
+    const { whatsapp } = useContact();
+
+    const quickDays = days.slice(0, QUICK_DAYS);
+    const laterDays = days.slice(QUICK_DAYS);
+    const pickedLater =
+        !!selectedDate && laterDays.some((d) => d.date === selectedDate);
+    // Open when arriving with a later date already chosen (e.g. ?date=...).
+    const [showCalendar, setShowCalendar] = useState(pickedLater);
 
     const pickDate = (date: string) => {
         set('time', '');
@@ -231,7 +245,7 @@ export default function Book({
                         </p>
 
                         <div className="flex flex-wrap gap-2">
-                            {days.map((d) => (
+                            {quickDays.map((d) => (
                                 <button
                                     key={d.date}
                                     type="button"
@@ -245,7 +259,58 @@ export default function Book({
                                     {d.label}
                                 </button>
                             ))}
+                            {laterDays.length > 0 && (
+                                <button
+                                    type="button"
+                                    onClick={() => setShowCalendar((v) => !v)}
+                                    aria-expanded={showCalendar}
+                                    className={cn(
+                                        choiceButton,
+                                        'inline-flex items-center gap-2',
+                                        pickedLater && choiceOn,
+                                    )}
+                                >
+                                    <CalendarDays className="size-4" />
+                                    {pickedLater && day
+                                        ? day.label
+                                        : 'Pick a later date…'}
+                                </button>
+                            )}
                         </div>
+
+                        {showCalendar && laterDays.length > 0 && (
+                            <div className="mt-4 grid gap-2">
+                                <BookingCalendar
+                                    days={days}
+                                    selected={selectedDate}
+                                    initialMonth={(pickedLater && selectedDate
+                                        ? selectedDate
+                                        : laterDays[0].date
+                                    ).slice(0, 7)}
+                                    onPick={pickDate}
+                                />
+                                <p className="text-sm text-muted-foreground">
+                                    Need a date after{' '}
+                                    {days[days.length - 1].label}?{' '}
+                                    <Link
+                                        href={contact()}
+                                        className="text-brand-strong underline underline-offset-2"
+                                    >
+                                        Contact me
+                                    </Link>{' '}
+                                    or{' '}
+                                    <a
+                                        href={whatsapp}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="text-brand-strong underline underline-offset-2"
+                                    >
+                                        message me on WhatsApp
+                                    </a>{' '}
+                                    and we will find a time.
+                                </p>
+                            </div>
+                        )}
 
                         {selectedDate && day && (
                             <>

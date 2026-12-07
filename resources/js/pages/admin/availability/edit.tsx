@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { NativeSelect } from '@/components/ui/native-select';
-import { update } from '@/routes/admin/availability';
+import { update, window as bookingWindow } from '@/routes/admin/availability';
 import { destroy, store } from '@/routes/admin/availability/blocked';
 import type { AvailabilityRule, BlockedDate } from '@/types/booking';
 
@@ -16,11 +16,17 @@ export default function AvailabilityEdit({
     rules,
     blocked,
     lunchHour,
+    windowDays,
+    windowOptions,
 }: {
     rules: AvailabilityRule[];
     blocked: BlockedDate[];
     lunchHour: number;
+    windowDays: number;
+    windowOptions: number[];
 }) {
+    const windowForm = useForm({ days: windowDays });
+
     const form = useForm({
         days: rules.map((r) => ({
             day_of_week: r.dayOfWeek,
@@ -45,6 +51,50 @@ export default function AvailabilityEdit({
         <>
             <Head title="Booking hours" />
             <h1 className="mb-4 text-3xl">Booking hours</h1>
+
+            <form
+                onSubmit={(e) => {
+                    e.preventDefault();
+                    windowForm.put(bookingWindow().url, {
+                        preserveScroll: true,
+                    });
+                }}
+                className="mb-8 grid gap-3 rounded border bg-card p-5"
+            >
+                <h2 className="text-xl">How far ahead clients can book</h2>
+                <p className="max-w-prose text-sm text-muted-foreground">
+                    The booking page shows the next three weeks as quick picks
+                    and a calendar for later dates up to this limit. Keep your
+                    blocked dates (leave, travel, public holidays) up to date
+                    this far ahead.
+                </p>
+                <div className="flex flex-wrap items-center gap-3">
+                    <NativeSelect
+                        aria-label="Booking window"
+                        className="w-44"
+                        value={windowForm.data.days}
+                        onChange={(e) =>
+                            windowForm.setData('days', Number(e.target.value))
+                        }
+                    >
+                        {windowOptions.map((d) => (
+                            <option key={d} value={d}>
+                                {d} days (about {Math.round(d / 30)}{' '}
+                                {Math.round(d / 30) === 1 ? 'month' : 'months'})
+                            </option>
+                        ))}
+                    </NativeSelect>
+                    <Button
+                        disabled={
+                            windowForm.processing ||
+                            windowForm.data.days === windowDays
+                        }
+                    >
+                        Save
+                    </Button>
+                </div>
+                <InputError message={windowForm.errors.days} />
+            </form>
 
             <div className="grid gap-8 lg:grid-cols-2">
                 <form

@@ -1,8 +1,12 @@
 <?php
 
+use App\Models\Appointment;
 use App\Models\AvailabilityRule;
 use App\Models\BlockedDate;
 use App\Models\User;
+use App\Services\BookingWindow;
+use App\Services\SiteSettings;
+use Carbon\CarbonImmutable;
 
 function weekPayload(array $overrides = []): array
 {
@@ -53,4 +57,49 @@ test('clients and guests cannot change availability', function () {
 
     $this->actingAs(User::factory()->create())->put(route('admin.availability.update'), ['days' => weekPayload()])->assertForbidden();
     $this->actingAs(User::factory()->create())->post(route('admin.availability.blocked.store'), ['date' => today()->addDay()->format('Y-m-d')])->assertForbidden();
+});
+
+test('clients can book up to 90 days ahead by default, and the owner can change it', function () {
+    $owner = User::factory()->owner()->create();
+
+    $this->actingAs($owner)->get(route('admin.availability.edit'))
+        ->assertInertia(fn ($p) => $p->where('windowDays', 90)->where('windowOptions', [30, 60, 90, 180]));
+
+    $this->actingAs($owner)->put(route('admin.availability.window'), ['days' => 180])->assertRedirect();
+
+    expect(app(BookingWindow::class)->days())->toBe(180);
+    $this->get(route('book'))->assertInertia(fn ($p) => $p->has('days', 180));
+});
+
+test('a later date inside the window can be booked, one outside it cannot', function () {
+    $payload = fn (CarbonImmutable $date) => [
+        'type' => 'tax-review', 'mode' => 'video', 'date' => $date->format('Y-m-d'), 'time' => '10:00',
+        'name' => 'Amina Otieno', 'email' => 'amina@example.com',
+    ];
+    $mondayAround = fn (int $days) => CarbonImmutable::today()->addDays($days)->startOfWeek();
+
+    app(BookingWindow::class)->setDays(60);
+    $this->post(route('book.store'), $payload($mondayAround(70)))->assertSessionHasErrors('time');
+
+    $this->post(route('book.store'), $payload($mondayAround(50)))->assertRedirect()->assertSessionHasNoErrors();
+    expect(Appointment::count())->toBe(1);
+});
+
+test('the booking window only accepts the offered lengths', function () {
+    $owner = User::factory()->owner()->create();
+
+    foreach ([0, 45, 365, 'abc'] as $bad) {
+        $this->actingAs($owner)->put(route('admin.availability.window'), ['days' => $bad])->assertSessionHasErrors('days');
+    }
+
+    // A stray stored value falls back to the default instead of breaking booking.
+    app(SiteSettings::class)->set('booking.horizon_days', '9999');
+    expect(app(BookingWindow::class)->days())->toBe(90);
+});
+
+test('clients and guests cannot change the booking window', function () {
+    $this->put(route('admin.availability.window'), ['days' => 180])->assertRedirect(route('login'));
+    $this->actingAs(User::factory()->create())->put(route('admin.availability.window'), ['days' => 180])->assertForbidden();
+
+    expect(app(BookingWindow::class)->days())->toBe(90);
 });

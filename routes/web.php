@@ -153,6 +153,7 @@ Route::middleware(['auth', 'verified', 'two-factor', 'owner'])->prefix('admin')-
     Route::delete('testimonials/{testimonial}', [Admin\TestimonialController::class, 'destroy'])->name('testimonials.destroy');
     Route::get('availability', [Admin\AvailabilityController::class, 'edit'])->name('availability.edit');
     Route::put('availability', [Admin\AvailabilityController::class, 'update'])->name('availability.update');
+    Route::put('availability/window', [Admin\AvailabilityController::class, 'window'])->name('availability.window');
     Route::post('availability/blocked', [Admin\BlockedDateController::class, 'store'])->name('availability.blocked.store');
     Route::delete('availability/blocked/{blockedDate}', [Admin\BlockedDateController::class, 'destroy'])->name('availability.blocked.destroy');
 });

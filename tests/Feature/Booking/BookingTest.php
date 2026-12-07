@@ -46,7 +46,7 @@ test('the booking page renders with days and slots', function () {
         ->assertOk()
         ->assertInertia(fn ($page) => $page
             ->component('public/book')
-            ->has('days', 21)
+            ->has('days', 90) // default window (config booking.horizon_days)
             ->where('selectedDate', $date)
             ->has('slots', 7)); // 09-16 minus 13:00 lunch
 });
@@ -164,7 +164,7 @@ test('unavailable times are rejected', function (array $override) {
     'weekend' => [['date' => CarbonImmutable::today()->next('Saturday')->format('Y-m-d')]],
     'today' => [['date' => today()->format('Y-m-d')]],
     'in the past' => [['date' => today()->subDay()->format('Y-m-d')]],
-    'beyond the window' => [['date' => today()->addDays(30)->format('Y-m-d')]],
+    'beyond the window' => [['date' => today()->addDays(91)->format('Y-m-d')]],
 ]);
 
 test('blocked dates and disabled days are rejected', function () {
