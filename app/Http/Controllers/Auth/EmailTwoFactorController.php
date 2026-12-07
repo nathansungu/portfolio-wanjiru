@@ -8,9 +8,9 @@ use App\Http\Controllers\Controller;
 use App\Http\Middleware\RequireEmailTwoFactor;
 use App\Http\Requests\Auth\EmailTwoFactorRequest;
 use App\Services\EmailTwoFactor;
+use App\Support\MaskedEmail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -29,7 +29,7 @@ class EmailTwoFactorController extends Controller
         }
 
         return Inertia::render('auth/email-two-factor', [
-            'email' => $this->mask($user->email),
+            'email' => MaskedEmail::mask($user->email),
         ]);
     }
 
@@ -49,12 +49,5 @@ class EmailTwoFactorController extends Controller
             : ['type' => 'info', 'message' => 'Please wait a minute before asking for another code.']);
 
         return back();
-    }
-
-    private function mask(string $email): string
-    {
-        [$name, $domain] = explode('@', $email);
-
-        return Str::substr($name, 0, 2).str_repeat('*', max(1, strlen($name) - 2)).'@'.$domain;
     }
 }

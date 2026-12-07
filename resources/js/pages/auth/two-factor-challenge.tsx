@@ -1,8 +1,15 @@
-import { Form, Head, setLayoutProps } from '@inertiajs/react';
+import { Form, Head, router, setLayoutProps } from '@inertiajs/react';
 import { REGEXP_ONLY_DIGITS } from 'input-otp';
-import { useMemo, useState } from 'react';
+import { ChevronDown, KeyRound, Mail, Smartphone } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import {
     InputOTP,
@@ -10,44 +17,92 @@ import {
     InputOTPSlot,
 } from '@/components/ui/input-otp';
 import { OTP_MAX_LENGTH } from '@/hooks/use-two-factor-auth';
+import {
+    send as sendEmailCode,
+    verify as verifyEmailCode,
+} from '@/routes/two-factor/challenge-email';
 import { store } from '@/routes/two-factor/login';
 
-export default function TwoFactorChallenge() {
-    const [showRecoveryInput, setShowRecoveryInput] = useState<boolean>(false);
-    const [code, setCode] = useState<string>('');
+/** How the user is proving it's them: the authenticator app (default), an emailed code, or a recovery code. */
+type Mode = 'app' | 'email' | 'recovery';
 
-    const authConfigContent = useMemo<{
-        title: string;
-        description: string;
-        toggleText: string;
-    }>(() => {
-        if (showRecoveryInput) {
-            return {
-                title: 'Recovery code',
-                description:
-                    'Please confirm access to your account by entering one of your emergency recovery codes.',
-                toggleText: 'login using an authentication code',
-            };
+/** Seconds before "Resend code" can be used again (the server allows 3 per minute). */
+const RESEND_SECONDS = 60;
+
+const linkClass =
+    'cursor-pointer text-foreground underline decoration-neutral-300 underline-offset-4 transition-colors duration-300 ease-out hover:decoration-current! disabled:cursor-not-allowed disabled:opacity-50 dark:decoration-neutral-500';
+
+/**
+ * Fortify's challenge for users with an authenticator app. The app code is
+ * the default; "Other options" offers an emailed code (any user) or a
+ * recovery code. The email option sends the code first, then the same boxes
+ * take the emailed code and post it to our own route.
+ */
+export default function TwoFactorChallenge({
+    email,
+}: {
+    email: string | null;
+}) {
+    const [mode, setMode] = useState<Mode>('app');
+    const [code, setCode] = useState('');
+    const [sending, setSending] = useState(false);
+    const [cooldown, setCooldown] = useState(0);
+
+    useEffect(() => {
+        if (cooldown <= 0) {
+            return;
         }
 
-        return {
+        const timer = window.setTimeout(() => setCooldown((s) => s - 1), 1000);
+
+        return () => window.clearTimeout(timer);
+    }, [cooldown]);
+
+    const copy: Record<Mode, { title: string; description: string }> = {
+        app: {
             title: 'Authentication code',
             description:
                 'Enter the authentication code provided by your authenticator application.',
-            toggleText: 'login using a recovery code',
-        };
-    }, [showRecoveryInput]);
-
-    setLayoutProps({
-        title: authConfigContent.title,
-        description: authConfigContent.description,
-    });
-
-    const toggleRecoveryMode = (clearErrors: () => void): void => {
-        setShowRecoveryInput(!showRecoveryInput);
-        clearErrors();
-        setCode('');
+        },
+        email: {
+            title: 'Email code',
+            description: `Enter the 6-digit code we emailed to ${email ?? 'your email address'}. It expires in 10 minutes.`,
+        },
+        recovery: {
+            title: 'Recovery code',
+            description:
+                'Please confirm access to your account by entering one of your emergency recovery codes.',
+        },
     };
+
+    setLayoutProps(copy[mode]);
+
+    const switchTo = (next: Mode) => {
+        setCode('');
+        setMode(next);
+    };
+
+    const sendCode = () =>
+        router.post(
+            sendEmailCode().url,
+            {},
+            {
+                preserveState: true,
+                preserveScroll: true,
+                onStart: () => setSending(true),
+                onFinish: () => setSending(false),
+                onSuccess: () => {
+                    switchTo('email');
+                    setCooldown(RESEND_SECONDS);
+                },
+            },
+        );
+
+    const options: { mode: Mode; label: string; icon: typeof Mail }[] = [
+        { mode: 'app', label: 'Use my authenticator app', icon: Smartphone },
+        { mode: 'email', label: 'Email me a code', icon: Mail },
+        { mode: 'recovery', label: 'Use a recovery code', icon: KeyRound },
+    ];
 
     return (
         <>
@@ -55,21 +110,25 @@ export default function TwoFactorChallenge() {
 
             <div className="space-y-6">
                 <Form
-                    {...store.form()}
+                    // A fresh form per mode: the email code goes to our route, the others to Fortify.
+                    key={mode}
+                    {...(mode === 'email'
+                        ? verifyEmailCode.form()
+                        : store.form())}
                     className="space-y-4"
                     resetOnError
-                    resetOnSuccess={!showRecoveryInput}
+                    resetOnSuccess={mode !== 'recovery'}
                 >
-                    {({ errors, processing, clearErrors }) => (
+                    {({ errors, processing }) => (
                         <>
-                            {showRecoveryInput ? (
+                            {mode === 'recovery' ? (
                                 <>
                                     <Input
                                         name="recovery_code"
                                         type="text"
                                         placeholder="Enter recovery code"
                                         aria-label="Recovery code"
-                                        autoFocus={showRecoveryInput}
+                                        autoFocus
                                         required
                                     />
                                     <InputError
@@ -86,6 +145,11 @@ export default function TwoFactorChallenge() {
                                             onChange={(value) => setCode(value)}
                                             disabled={processing}
                                             pattern={REGEXP_ONLY_DIGITS}
+                                            aria-label={
+                                                mode === 'email'
+                                                    ? 'Code from your email'
+                                                    : 'Code from your authenticator app'
+                                            }
                                             autoFocus
                                         >
                                             <InputOTPGroup>
@@ -102,6 +166,23 @@ export default function TwoFactorChallenge() {
                                         </InputOTP>
                                     </div>
                                     <InputError message={errors.code} />
+                                    {mode === 'email' && (
+                                        <p className="text-sm text-muted-foreground">
+                                            Didn&apos;t get it?{' '}
+                                            <button
+                                                type="button"
+                                                className={linkClass}
+                                                disabled={
+                                                    sending || cooldown > 0
+                                                }
+                                                onClick={sendCode}
+                                            >
+                                                {cooldown > 0
+                                                    ? `Resend code in ${cooldown}s`
+                                                    : 'Resend code'}
+                                            </button>
+                                        </p>
+                                    )}
                                 </div>
                             )}
 
@@ -115,15 +196,37 @@ export default function TwoFactorChallenge() {
 
                             <div className="text-center text-sm text-muted-foreground">
                                 <span>or you can </span>
-                                <button
-                                    type="button"
-                                    className="cursor-pointer text-foreground underline decoration-neutral-300 underline-offset-4 transition-colors duration-300 ease-out hover:decoration-current! dark:decoration-neutral-500"
-                                    onClick={() =>
-                                        toggleRecoveryMode(clearErrors)
-                                    }
-                                >
-                                    {authConfigContent.toggleText}
-                                </button>
+                                <DropdownMenu>
+                                    <DropdownMenuTrigger
+                                        className={`${linkClass} inline-flex items-center gap-1`}
+                                        disabled={sending}
+                                    >
+                                        {sending
+                                            ? 'Sending code…'
+                                            : 'Other options'}
+                                        <ChevronDown className="size-3.5" />
+                                    </DropdownMenuTrigger>
+                                    <DropdownMenuContent
+                                        align="center"
+                                        className="w-60"
+                                    >
+                                        {options
+                                            .filter((o) => o.mode !== mode)
+                                            .map((o) => (
+                                                <DropdownMenuItem
+                                                    key={o.mode}
+                                                    onSelect={() =>
+                                                        o.mode === 'email'
+                                                            ? sendCode()
+                                                            : switchTo(o.mode)
+                                                    }
+                                                >
+                                                    <o.icon className="size-4" />
+                                                    {o.label}
+                                                </DropdownMenuItem>
+                                            ))}
+                                    </DropdownMenuContent>
+                                </DropdownMenu>
                             </div>
                         </>
                     )}

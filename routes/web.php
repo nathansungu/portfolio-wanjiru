@@ -50,6 +50,13 @@ Route::middleware('auth')->prefix('two-factor-email')->name('two-factor.email.')
     Route::post('resend', [Auth\EmailTwoFactorController::class, 'resend'])->middleware('throttle:5,1')->name('resend');
 });
 
+// "Other options → Email me a code" on Fortify's authenticator-app challenge
+// (mid-login, so the user is still a guest; the pending login is in the session).
+Route::middleware('guest')->prefix('two-factor-challenge/email')->name('two-factor.challenge-email.')->group(function () {
+    Route::post('send', [Auth\TwoFactorChallengeEmailController::class, 'send'])->middleware('throttle:5,1')->name('send');
+    Route::post('/', [Auth\TwoFactorChallengeEmailController::class, 'verify'])->middleware('throttle:10,1')->name('verify');
+});
+
 Route::middleware(['auth', 'verified', 'two-factor'])->group(function () {
     Route::get('dashboard', DashboardRedirectController::class)->name('dashboard');
 });
