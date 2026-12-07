@@ -5,8 +5,9 @@
 #     ./deploy.sh
 #
 # Order matters:
-#   1. config is cached BEFORE the front-end build, because the build runs
-#      `php artisan wayfinder:generate`, which bakes APP_URL into every link;
+#   1. all old caches are cleared and config is re-cached BEFORE the front-end
+#      build, because the build runs `php artisan wayfinder:generate`, which
+#      reads the current routes and bakes APP_URL into every link;
 #   2. APP_URL is checked before anything is built, so a bad value fails here
 #      instead of producing broken links;
 #   3. queue workers are restarted LAST: they read config once when they start,
@@ -29,6 +30,11 @@ fail() { printf '\033[1;31mxx %s\033[0m\n' "$1" >&2; exit 1; }
 main() {
     [ -f .env ] || fail ".env is missing. Copy .env.example and fill it in first."
 
+    if [ "$(id -u)" -eq 0 ]; then
+        warn "Running as root: node_modules, the build and caches will be owned by root."
+        warn "Prefer running ./deploy.sh as the normal deploy user (it uses sudo only where needed)."
+    fi
+
     step "Maintenance mode on"
     php artisan down --retry=15 || true
     trap 'step "Maintenance mode off"; php artisan up' EXIT
@@ -39,8 +45,20 @@ main() {
     step "PHP dependencies"
     composer install --no-dev --optimize-autoloader --no-interaction
 
-    step "Cache config and check APP_URL"
+    # Drop EVERY cache from the last deploy first. The front-end build runs
+    # `wayfinder:generate`, which reads the route list: a stale route cache
+    # hides new routes and the build fails with "Could not load
+    # resources/js/routes/...". Routes, views and events are cached again by
+    # `optimize` after the build.
+    # (Not optimize:clear: that also empties the app cache, which holds
+    # pending login codes and rate limits.)
+    step "Clear the previous deploy's caches"
     php artisan config:clear
+    php artisan route:clear
+    php artisan event:clear
+    php artisan view:clear
+
+    step "Cache config and check APP_URL"
     php artisan config:cache
     app_url="$(php artisan tinker --execute="echo config('app.url');" | tail -n 1)"
     echo "APP_URL resolves to: ${app_url}"
